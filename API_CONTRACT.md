@@ -71,7 +71,10 @@ Returns `{ categories: [{ slug, name, count }] }`.
 
 ## Authenticated Endpoints (Clerk Session Cookie or `Authorization: Bearer <jwt>`)
 
-### 4. `GET /api/v1/profile` & `PATCH /api/v1/profile`
+### 4. `GET /api/v1/cart`, `POST /api/v1/cart`, `PATCH /api/v1/cart`, `PUT /api/v1/cart`, `DELETE /api/v1/cart`
+Server-synced shopping cart shared by both the Next.js website (`CartContext.tsx`) and Android clients (all totals computed from MongoDB `Product.priceInPaise`). Legacy `/api/cart` remains available for backward compatibility.
+
+### 5. `GET /api/v1/profile` & `PATCH /api/v1/profile`
 Retrieves or updates the authenticated customer's profile (`name`, `email`, `phone`, `defaultAddressId`).
 
 ### 5. `GET /api/v1/addresses`, `POST /api/v1/addresses`, `PATCH /api/v1/addresses/[id]`, `DELETE /api/v1/addresses/[id]`

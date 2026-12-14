@@ -23,6 +23,10 @@
    - Repeated `verify` calls for an already-`PAID` payment return `{ alreadyVerified: true }` without double-processing.
    - Webhooks deduplicate via `x-razorpay-event-id` stored in `Payment.webhookEventIds`.
    - A `payment.failed` webhook cannot downgrade an already-`PAID` order/payment.
+6. **Rate Limiting & Error Masking:**
+   - Sliding-window rate limiting (`src/lib/rateLimit.ts`) protects `POST /api/contact`, `POST /api/v1/orders`, `POST /api/v1/payments/razorpay/order`, `POST /api/v1/payments/razorpay/verify`, and `POST /api/v1/custom-orders` (`429 RATE_LIMITED`).
+   - Supports optional distributed Upstash Redis REST (`UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`), falling back to in-memory per-instance rate limiting when unconfigured.
+   - `handleRouteError()` (`src/utils/apiResponse.ts`) masks all unexpected errors behind `INTERNAL_ERROR` without leaking stack traces or DB error messages.
 
 ---
 

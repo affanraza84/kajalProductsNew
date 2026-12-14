@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { enforceRateLimit } from "@/lib/rateLimit";
 import {
   createCustomOrder,
   listUserCustomOrders,
@@ -31,6 +32,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const authUser = await requireUser(request);
+    await enforceRateLimit(request, "custom-order", 10, 60_000, authUser.userId);
     const body = await request.json();
     const parsed = createCustomOrderSchema.parse(body);
     const customOrder = await createCustomOrder(authUser.userId, parsed);

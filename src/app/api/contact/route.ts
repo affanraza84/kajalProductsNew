@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
 import Contact from "@/models/Contact";
+import { enforceRateLimit } from "@/lib/rateLimit";
+import { handleRouteError } from "@/utils/apiResponse";
 
 export async function POST(req: Request) {
     try {
+        await enforceRateLimit(req, "contact", 5, 60_000);
         if (!process.env.MONGODB_URI) {
             console.error("MONGODB_URI is likely missing");
             return NextResponse.json(
@@ -45,13 +48,6 @@ export async function POST(req: Request) {
             { status: 201 }
         );
     } catch (error: unknown) {
-        console.error("Contact API Error Details:", error);
-
-        const errorMessage = error instanceof Error ? error.message : "Failed to send message";
-
-        return NextResponse.json(
-            { error: errorMessage, success: false },
-            { status: 500 }
-        );
+        return handleRouteError(error);
     }
 }

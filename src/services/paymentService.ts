@@ -7,6 +7,7 @@ import Payment from "@/models/Payment";
 import Cart from "@/models/Cart";
 import { AppError } from "@/utils/apiResponse";
 import {
+  resolveWebhookOrderUpdate,
   validatePaymentAmountAndCurrency,
   verifyRazorpayPaymentSignature,
   verifyRazorpayWebhookSignature,
@@ -349,14 +350,22 @@ export async function reconcileRazorpayWebhook(params: {
     }
     await payment.save();
 
-    await Order.findOneAndUpdate(
-      { _id: payment.orderId, paymentStatus: { $ne: "PAID" } },
-      {
-        paymentStatus: "PAID",
-        razorpayPaymentId,
-        ...(payment.status === "PAID" ? { orderStatus: "PROCESSING" } : {}),
+    const order = await Order.findById(payment.orderId);
+    if (order) {
+      const resolved = resolveWebhookOrderUpdate({
+        currentOrderStatus: order.orderStatus,
+        currentPaymentStatus: order.paymentStatus,
+        eventType: "payment.captured",
+      });
+      if (resolved.changed || !order.razorpayPaymentId) {
+        order.paymentStatus = resolved.nextPaymentStatus;
+        order.orderStatus = resolved.nextOrderStatus;
+        if (razorpayPaymentId) {
+          order.razorpayPaymentId = razorpayPaymentId;
+        }
+        await order.save();
       }
-    );
+    }
   } else if (event.event === "payment.failed") {
     if (payment.status !== "PAID") {
       payment.status = "FAILED";

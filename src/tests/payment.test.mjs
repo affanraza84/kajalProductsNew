@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import {
   computeRazorpayPaymentSignature,
+  resolveWebhookOrderUpdate,
   validatePaymentAmountAndCurrency,
   verifyRazorpayPaymentSignature,
   verifyRazorpayWebhookSignature,
@@ -116,4 +117,49 @@ test("verifyRazorpayWebhookSignature validates raw body HMAC and rejects tampere
     }),
     false
   );
+});
+
+test("resolveWebhookOrderUpdate transitions PENDING order to PROCESSING on payment.captured", () => {
+  const res = resolveWebhookOrderUpdate({
+    currentOrderStatus: "PENDING",
+    currentPaymentStatus: "PAYMENT_INITIATED",
+    eventType: "payment.captured",
+  });
+  assert.equal(res.nextOrderStatus, "PROCESSING");
+  assert.equal(res.nextPaymentStatus, "PAID");
+  assert.equal(res.changed, true);
+});
+
+test("resolveWebhookOrderUpdate keeps PROCESSING order unchanged on duplicate payment.captured", () => {
+  const res = resolveWebhookOrderUpdate({
+    currentOrderStatus: "PROCESSING",
+    currentPaymentStatus: "PAID",
+    eventType: "payment.captured",
+  });
+  assert.equal(res.nextOrderStatus, "PROCESSING");
+  assert.equal(res.nextPaymentStatus, "PAID");
+  assert.equal(res.changed, false);
+});
+
+test("resolveWebhookOrderUpdate never regresses advanced fulfilment orders on delayed webhook", () => {
+  for (const status of ["READY", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"]) {
+    const res = resolveWebhookOrderUpdate({
+      currentOrderStatus: status,
+      currentPaymentStatus: "PAYMENT_INITIATED",
+      eventType: "payment.captured",
+    });
+    assert.equal(res.nextOrderStatus, status);
+    assert.equal(res.nextPaymentStatus, "PAID");
+  }
+});
+
+test("resolveWebhookOrderUpdate never downgrades PAID order on payment.failed", () => {
+  const res = resolveWebhookOrderUpdate({
+    currentOrderStatus: "READY",
+    currentPaymentStatus: "PAID",
+    eventType: "payment.failed",
+  });
+  assert.equal(res.nextOrderStatus, "READY");
+  assert.equal(res.nextPaymentStatus, "PAID");
+  assert.equal(res.changed, false);
 });

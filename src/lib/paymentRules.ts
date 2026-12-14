@@ -89,3 +89,95 @@ export function validatePaymentAmountAndCurrency(params: {
 
   return { valid: true };
 }
+
+export type WebhookOrderStatus =
+  | "PENDING"
+  | "PROCESSING"
+  | "READY"
+  | "OUT_FOR_DELIVERY"
+  | "DELIVERED"
+  | "CANCELLED";
+
+export type WebhookPaymentStatus =
+  | "PENDING"
+  | "PAYMENT_INITIATED"
+  | "PAID"
+  | "FAILED"
+  | "REFUND_PENDING"
+  | "REFUNDED";
+
+/**
+ * Resolves conditional order & payment state updates from a Razorpay webhook
+ * without ever regressing an order that has already advanced past PENDING.
+ */
+export function resolveWebhookOrderUpdate(params: {
+  currentOrderStatus: WebhookOrderStatus;
+  currentPaymentStatus: WebhookPaymentStatus;
+  eventType: string;
+}): {
+  nextOrderStatus: WebhookOrderStatus;
+  nextPaymentStatus: WebhookPaymentStatus;
+  changed: boolean;
+} {
+  const { currentOrderStatus, currentPaymentStatus, eventType } = params;
+
+  if (eventType === "payment.captured") {
+    const nextPaymentStatus: WebhookPaymentStatus =
+      currentPaymentStatus === "REFUND_PENDING" ||
+      currentPaymentStatus === "REFUNDED"
+        ? currentPaymentStatus
+        : "PAID";
+    const nextOrderStatus: WebhookOrderStatus =
+      currentOrderStatus === "PENDING" ? "PROCESSING" : currentOrderStatus;
+    return {
+      nextOrderStatus,
+      nextPaymentStatus,
+      changed:
+        nextOrderStatus !== currentOrderStatus ||
+        nextPaymentStatus !== currentPaymentStatus,
+    };
+  }
+
+  if (eventType === "payment.failed") {
+    if (
+      currentPaymentStatus === "PAID" ||
+      currentPaymentStatus === "REFUND_PENDING" ||
+      currentPaymentStatus === "REFUNDED"
+    ) {
+      return {
+        nextOrderStatus: currentOrderStatus,
+        nextPaymentStatus: currentPaymentStatus,
+        changed: false,
+      };
+    }
+    return {
+      nextOrderStatus: currentOrderStatus,
+      nextPaymentStatus: "FAILED",
+      changed: currentPaymentStatus !== "FAILED",
+    };
+  }
+
+  if (eventType === "refund.created") {
+    const nextPaymentStatus: WebhookPaymentStatus =
+      currentPaymentStatus === "REFUNDED" ? "REFUNDED" : "REFUND_PENDING";
+    return {
+      nextOrderStatus: currentOrderStatus,
+      nextPaymentStatus,
+      changed: nextPaymentStatus !== currentPaymentStatus,
+    };
+  }
+
+  if (eventType === "refund.processed") {
+    return {
+      nextOrderStatus: currentOrderStatus,
+      nextPaymentStatus: "REFUNDED",
+      changed: currentPaymentStatus !== "REFUNDED",
+    };
+  }
+
+  return {
+    nextOrderStatus: currentOrderStatus,
+    nextPaymentStatus: currentPaymentStatus,
+    changed: false,
+  };
+}

@@ -14,6 +14,26 @@ export interface CartItem {
   quantity: number;
 }
 
+interface V1CartItem {
+  productId: string;
+  legacyId?: number;
+  name: string;
+  priceInRupees: number;
+  image: string;
+  quantity: number;
+}
+
+function mapV1CartItems(items: V1CartItem[]): CartItem[] {
+  return items.map((item) => ({
+    id: item.legacyId ?? Number(item.productId),
+    productId: item.productId,
+    title: item.name,
+    price: item.priceInRupees,
+    image: item.image,
+    quantity: item.quantity,
+  }));
+}
+
 interface CartContextType {
   cartItems: CartItem[];
   addToCart: (product: Omit<CartItem, "quantity">) => void;
@@ -52,7 +72,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [cartItems, isInitialized]);
 
-  // Sync cart with server when authenticated
+  // Sync cart with /api/v1/cart when authenticated
   useEffect(() => {
     if (!isInitialized || !isLoaded) return;
 
@@ -67,7 +87,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     const syncWithServer = async () => {
       try {
         if (cartItems.length > 0) {
-          const res = await fetch("/api/cart", {
+          const res = await fetch("/api/v1/cart", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -79,37 +99,19 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             }),
           });
           if (res.ok) {
-            const data = await res.json();
-            if (Array.isArray(data.items)) {
-              setCartItems(
-                data.items.map((item: CartItem & { legacyId?: number; imagePath?: string }) => ({
-                  id: item.legacyId ?? Number(item.id),
-                  productId: item.productId,
-                  title: item.title,
-                  description: item.description,
-                  price: item.price,
-                  image: item.imagePath || item.image,
-                  quantity: item.quantity,
-                }))
-              );
+            const payload = await res.json();
+            const items = payload?.data?.cart?.items;
+            if (Array.isArray(items)) {
+              setCartItems(mapV1CartItems(items));
             }
           }
         } else {
-          const res = await fetch("/api/cart");
+          const res = await fetch("/api/v1/cart");
           if (res.ok) {
-            const data = await res.json();
-            if (Array.isArray(data.items) && data.items.length > 0) {
-              setCartItems(
-                data.items.map((item: CartItem & { legacyId?: number; imagePath?: string }) => ({
-                  id: item.legacyId ?? Number(item.id),
-                  productId: item.productId,
-                  title: item.title,
-                  description: item.description,
-                  price: item.price,
-                  image: item.imagePath || item.image,
-                  quantity: item.quantity,
-                }))
-              );
+            const payload = await res.json();
+            const items = payload?.data?.cart?.items;
+            if (Array.isArray(items) && items.length > 0) {
+              setCartItems(mapV1CartItems(items));
             }
           }
         }
@@ -137,7 +139,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
 
     if (isSignedIn) {
-      fetch("/api/cart", {
+      fetch("/api/v1/cart", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -161,7 +163,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     );
 
     if (isSignedIn) {
-      fetch("/api/cart", {
+      fetch("/api/v1/cart", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ legacyId: id, quantity }),
@@ -177,7 +179,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     setCartItems((prevItems) => prevItems.filter((item) => item.id !== id));
 
     if (isSignedIn) {
-      fetch(`/api/cart?productId=${encodeURIComponent(String(id))}`, {
+      fetch(`/api/v1/cart?productId=${encodeURIComponent(String(id))}`, {
         method: "DELETE",
       }).catch((err) => console.error("Server cart remove failed:", err));
     }
@@ -186,7 +188,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const clearCart = () => {
     setCartItems([]);
     if (isSignedIn) {
-      fetch("/api/cart", { method: "DELETE" }).catch((err) =>
+      fetch("/api/v1/cart", { method: "DELETE" }).catch((err) =>
         console.error("Server cart clear failed:", err)
       );
     }

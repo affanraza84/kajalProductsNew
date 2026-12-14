@@ -1,25 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import Razorpay from "razorpay";
 import dbConnect from "@/lib/dbConnect";
 import { requireUser } from "@/lib/auth";
 import Cart from "@/models/Cart";
-import Order from "@/models/Order";
 import { createOrder } from "@/services/orderService";
+import { createRazorpayPaymentOrder } from "@/services/paymentService";
 import { handleRouteError } from "@/utils/apiResponse";
 
 export async function POST(request: NextRequest) {
   try {
     const authUser = await requireUser(request);
-
-    const keyId = process.env.RAZORPAY_KEY_ID;
-    const keySecret = process.env.RAZORPAY_KEY_SECRET;
-    if (!keyId || !keySecret) {
-      return NextResponse.json(
-        { error: "Razorpay configuration missing on server" },
-        { status: 500 }
-      );
-    }
-
     const { origin } = new URL(request.url);
     await dbConnect();
 
@@ -47,11 +36,13 @@ export async function POST(request: NextRequest) {
     const { order } = await createOrder(
       authUser.userId,
       {
-        items: requestedItems.map((i: { productId?: string; legacyId?: number; id?: number; quantity: number }) => ({
-          productId: i.productId,
-          legacyId: i.legacyId ?? i.id,
-          quantity: Number(i.quantity),
-        })),
+        items: requestedItems.map(
+          (i: { productId?: string; legacyId?: number; id?: number; quantity: number }) => ({
+            productId: i.productId,
+            legacyId: i.legacyId ?? i.id,
+            quantity: Number(i.quantity),
+          })
+        ),
         customerName: body.customerName,
         customerEmail: body.customerEmail,
         customerPhone: body.customerPhone,
@@ -61,28 +52,19 @@ export async function POST(request: NextRequest) {
       origin
     );
 
-    const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
-    const rzpOrder = await razorpay.orders.create({
-      amount: order.totalInPaise,
-      currency: "INR",
-      receipt: order.orderNumber,
-      notes: {
-        orderId: order.id,
-        userId: authUser.userId,
-        platform: order.platform,
-      },
+    const paymentOrder = await createRazorpayPaymentOrder({
+      userId: authUser.userId,
+      orderId: order.id,
     });
 
-    await Order.findByIdAndUpdate(order.id, { razorpayOrderId: rzpOrder.id });
-
     return NextResponse.json({
-      orderId: order.id,
-      orderNumber: order.orderNumber,
-      razorpayOrderId: rzpOrder.id,
-      amount: order.totalAmountInRupees,
-      amountInPaise: rzpOrder.amount,
-      currency: rzpOrder.currency,
-      keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || keyId,
+      orderId: paymentOrder.orderId,
+      orderNumber: paymentOrder.orderNumber,
+      razorpayOrderId: paymentOrder.razorpayOrderId,
+      amount: paymentOrder.amountInRupees,
+      amountInPaise: paymentOrder.amountInPaise,
+      currency: paymentOrder.currency,
+      keyId: paymentOrder.keyId,
     });
   } catch (error) {
     return handleRouteError(error);
