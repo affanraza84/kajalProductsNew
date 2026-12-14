@@ -200,6 +200,8 @@ async function resolveDeliveryAddress(
       city: addr.city,
       state: addr.state,
       postalCode: addr.postalCode,
+      country: addr.country,
+      deliveryInstructions: addr.deliveryInstructions,
     };
   }
 

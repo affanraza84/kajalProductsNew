@@ -30,10 +30,15 @@ const ORDER_STATUSES = [
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [statusFilter, setStatusFilter] = useState("");
 
-  const fetchOrders = async () => {
+  const fetchOrders = async (status = "") => {
+    setLoading(true);
     try {
-      const res = await fetch("/api/admin/orders");
+      const url = status
+        ? `/api/admin/orders?status=${encodeURIComponent(status)}`
+        : "/api/admin/orders";
+      const res = await fetch(url);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error?.message || data.error || "Failed to load orders");
       setOrders(data.orders || []);
@@ -45,8 +50,8 @@ export default function AdminOrdersPage() {
   };
 
   useEffect(() => {
-    fetchOrders();
-  }, []);
+    fetchOrders(statusFilter);
+  }, [statusFilter]);
 
   const updateStatus = async (orderId: string, orderStatus: string) => {
     try {
@@ -67,7 +72,22 @@ export default function AdminOrdersPage() {
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="px-3 py-2 border border-gray-200 rounded-xl text-sm bg-white"
+        >
+          <option value="">All Order Statuses</option>
+          {ORDER_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
       {loading ? (
         <p className="p-6 text-sm text-gray-500">Loading orders...</p>
       ) : orders.length === 0 ? (
@@ -134,6 +154,7 @@ export default function AdminOrdersPage() {
           </tbody>
         </table>
       )}
+      </div>
     </div>
   );
 }

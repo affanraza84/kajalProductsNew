@@ -9,6 +9,8 @@ export const createAddressSchema = z.object({
   city: z.string().trim().min(2).max(80),
   state: z.string().trim().min(2).max(80),
   postalCode: z.string().trim().min(4).max(12),
+  country: z.string().trim().min(2).max(80).default("India"),
+  deliveryInstructions: z.string().trim().max(300).optional(),
   isDefault: z.boolean().default(false),
 });
 

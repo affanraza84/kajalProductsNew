@@ -1,7 +1,9 @@
+import mongoose from "mongoose";
 import dbConnect from "@/lib/dbConnect";
 import Address, { IAddress } from "@/models/Address";
+import { AppError } from "@/utils/apiResponse";
 
-function serializeAddress(addr: IAddress) {
+export function serializeAddress(addr: IAddress) {
   return {
     id: String(addr._id),
     userId: addr.userId,
@@ -13,6 +15,8 @@ function serializeAddress(addr: IAddress) {
     city: addr.city,
     state: addr.state,
     postalCode: addr.postalCode,
+    country: addr.country,
+    deliveryInstructions: addr.deliveryInstructions ?? "",
     isDefault: addr.isDefault,
     createdAt: addr.createdAt.toISOString(),
     updatedAt: addr.updatedAt.toISOString(),
@@ -39,6 +43,8 @@ export async function createUserAddress(
     city: string;
     state: string;
     postalCode: string;
+    country: string;
+    deliveryInstructions?: string;
     isDefault: boolean;
   }
 ) {
@@ -58,4 +64,68 @@ export async function createUserAddress(
   });
 
   return serializeAddress(created);
+}
+
+export async function updateUserAddress(
+  userId: string,
+  addressId: string,
+  updates: Partial<{
+    label: string;
+    recipientName: string;
+    phone: string;
+    line1: string;
+    line2?: string;
+    city: string;
+    state: string;
+    postalCode: string;
+    country: string;
+    deliveryInstructions?: string;
+    isDefault: boolean;
+  }>
+) {
+  if (!mongoose.Types.ObjectId.isValid(addressId)) {
+    throw new AppError("BAD_REQUEST", "Invalid address ID", 400);
+  }
+
+  await dbConnect();
+
+  const existing = await Address.findOne({ _id: addressId, userId });
+  if (!existing) {
+    throw new AppError("NOT_FOUND", "Address not found", 404);
+  }
+
+  if (updates.isDefault === true) {
+    await Address.updateMany(
+      { userId, _id: { $ne: existing._id }, isDefault: true },
+      { isDefault: false }
+    );
+  }
+
+  Object.assign(existing, updates);
+  await existing.save();
+
+  return serializeAddress(existing);
+}
+
+export async function deleteUserAddress(userId: string, addressId: string) {
+  if (!mongoose.Types.ObjectId.isValid(addressId)) {
+    throw new AppError("BAD_REQUEST", "Invalid address ID", 400);
+  }
+
+  await dbConnect();
+
+  const deleted = await Address.findOneAndDelete({ _id: addressId, userId });
+  if (!deleted) {
+    throw new AppError("NOT_FOUND", "Address not found", 404);
+  }
+
+  if (deleted.isDefault) {
+    const fallback = await Address.findOne({ userId }).sort({ createdAt: -1 });
+    if (fallback) {
+      fallback.isDefault = true;
+      await fallback.save();
+    }
+  }
+
+  return { deleted: true, id: String(deleted._id) };
 }

@@ -10,6 +10,8 @@ export interface IAddress extends Document {
   city: string;
   state: string;
   postalCode: string;
+  country: string;
+  deliveryInstructions?: string;
   isDefault: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -26,6 +28,8 @@ const AddressSchema = new Schema<IAddress>(
     city: { type: String, required: true, trim: true, maxlength: 80 },
     state: { type: String, required: true, trim: true, maxlength: 80 },
     postalCode: { type: String, required: true, trim: true, maxlength: 12 },
+    country: { type: String, default: "India", trim: true, maxlength: 80 },
+    deliveryInstructions: { type: String, trim: true, maxlength: 300 },
     isDefault: { type: Boolean, default: false },
   },
   { timestamps: true }

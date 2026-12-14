@@ -71,6 +71,12 @@ export default async function AdminLayout({
               Orders
             </Link>
             <Link
+              href="/admin/custom-orders"
+              className="px-4 py-2 rounded-full text-sm font-medium bg-white border border-gray-200 text-gray-700 hover:border-pink-400 hover:text-pink-600 transition-colors"
+            >
+              Custom Orders
+            </Link>
+            <Link
               href="/admin/contacts"
               className="px-4 py-2 rounded-full text-sm font-medium bg-white border border-gray-200 text-gray-700 hover:border-pink-400 hover:text-pink-600 transition-colors"
             >

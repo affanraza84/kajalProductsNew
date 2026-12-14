@@ -6,6 +6,7 @@ export interface ICustomerProfile extends Document {
   email?: string;
   phone?: string;
   defaultAddressId?: Types.ObjectId;
+  metadata?: Record<string, unknown>;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -17,6 +18,7 @@ const CustomerProfileSchema = new Schema<ICustomerProfile>(
     email: { type: String, trim: true, lowercase: true, maxlength: 200 },
     phone: { type: String, trim: true, maxlength: 20 },
     defaultAddressId: { type: Schema.Types.ObjectId, ref: "Address" },
+    metadata: { type: Schema.Types.Mixed, default: {} },
   },
   { timestamps: true }
 );

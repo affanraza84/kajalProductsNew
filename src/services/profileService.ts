@@ -13,6 +13,7 @@ function serializeProfile(profile: ICustomerProfile) {
     defaultAddressId: profile.defaultAddressId
       ? String(profile.defaultAddressId)
       : null,
+    metadata: profile.metadata ?? {},
     createdAt: profile.createdAt.toISOString(),
     updatedAt: profile.updatedAt.toISOString(),
   };
@@ -37,6 +38,7 @@ export async function updateCustomerProfile(
     email?: string;
     phone?: string;
     defaultAddressId?: string;
+    metadata?: Record<string, unknown>;
   }
 ) {
   if (

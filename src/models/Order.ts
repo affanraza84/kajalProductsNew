@@ -43,6 +43,8 @@ export interface IDeliveryAddressSnapshot {
   city: string;
   state: string;
   postalCode: string;
+  country?: string;
+  deliveryInstructions?: string;
 }
 
 export interface IOrder extends Document {
@@ -94,6 +96,8 @@ const DeliveryAddressSnapshotSchema = new Schema<IDeliveryAddressSnapshot>(
     city: { type: String, required: true, trim: true },
     state: { type: String, required: true, trim: true },
     postalCode: { type: String, required: true, trim: true },
+    country: { type: String, trim: true },
+    deliveryInstructions: { type: String, trim: true },
   },
   { _id: false }
 );

@@ -83,6 +83,7 @@
 ## 4. `carts`, `customerprofiles`, `addresses`, `customorders` Collections
 
 - `carts` (`src/models/Cart.ts`): `userId` (unique), `items: [{ productId, legacyId, quantity }]`, `timestamps`.
-- `customerprofiles` (`src/models/CustomerProfile.ts`): `userId` (unique), `name`, `email`, `phone`, `defaultAddressId`, `timestamps`.
-- `addresses` (`src/models/Address.ts`): `userId`, `label`, `recipientName`, `phone`, `line1`, `line2`, `city`, `state`, `postalCode`, `isDefault`, `timestamps`.
-- `customorders` (`src/models/CustomOrder.ts`): `userId`, `customerName`, `customerPhone`, `occasion`, `flavor`, `weightKg`, `deliveryDate`, `status`, `timestamps`.
+- `customerprofiles` (`src/models/CustomerProfile.ts`): `userId` (unique), `name`, `email`, `phone`, `defaultAddressId`, `metadata` (JSON preferences), `timestamps`.
+- `addresses` (`src/models/Address.ts`): `userId` (indexed), `label`, `recipientName`, `phone`, `line1`, `line2`, `city`, `state`, `postalCode`, `country` (default `"India"`), `deliveryInstructions`, `isDefault`, `timestamps`.
+- `customorders` (`src/models/CustomOrder.ts`): `userId` (indexed), `customerName`, `customerPhone`, `customerEmail`, `cakeType`, `occasion`, `requestedSize`, `flavor`, `designDescription`, `referenceImageUrls`, `messageOnCake`, `deliveryDate`, `adminNotes`, `status` (`SUBMITTED` | `REVIEWED` | `QUOTED` | `CONFIRMED` | `CANCELLED`), `timestamps`.
+- `payments` (`src/models/Payment.ts`): `paymentNumber` (unique), `userId`, `orderId` (ref `Order`), `razorpayOrderId` (unique), `razorpayPaymentId`, `amountInPaise`, `currency`, `status` (`PENDING` | `PAYMENT_INITIATED` | `PAID` | `FAILED` | `REFUND_PENDING` | `REFUNDED`), `verification`, `webhookEventIds`, `failureReason`, `timestamps`.

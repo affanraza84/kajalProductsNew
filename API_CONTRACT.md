@@ -74,8 +74,8 @@ Returns `{ categories: [{ slug, name, count }] }`.
 ### 4. `GET /api/v1/profile` & `PATCH /api/v1/profile`
 Retrieves or updates the authenticated customer's profile (`name`, `email`, `phone`, `defaultAddressId`).
 
-### 5. `GET /api/v1/addresses` & `POST /api/v1/addresses`
-Lists saved delivery addresses or creates a new address (automatically manages `isDefault`).
+### 5. `GET /api/v1/addresses`, `POST /api/v1/addresses`, `PATCH /api/v1/addresses/[id]`, `DELETE /api/v1/addresses/[id]`
+Lists, creates, updates, or deletes saved delivery addresses scoped to the authenticated customer (`userId`), automatically managing `isDefault` (including fallback reassignment on delete).
 
 ### 6. `POST /api/v1/orders/quote`
 Calculates an authoritative server-side order quote (`items`, `subtotalInPaise`, `deliveryFeeInPaise`, `discountInPaise`, `totalInPaise`, `currency`, `deliveryAddress`) from `{ items: [{ productId | legacyId, quantity }], addressId? }`. Never trusts client prices.
@@ -87,8 +87,16 @@ Calculates an authoritative server-side order quote (`items`, `subtotalInPaise`,
 ### 8. `GET /api/v1/orders/[id]`
 Retrieves a single order by `ObjectId` scoped to the authenticated user (`404` if not owned by caller).
 
-### 9. `GET /api/v1/custom-orders` & `POST /api/v1/custom-orders`
-Lists or submits custom cake order requests (`occasion`, `flavor`, `weightKg`, `messageOnCake`, `deliveryDate`, `notes`).
+### 9. `GET /api/v1/custom-orders`, `POST /api/v1/custom-orders`, `GET /api/v1/custom-orders/[id]`
+Lists, submits, or retrieves a single custom cake order request (`cakeType`, `occasion`, `requestedSize`, `flavor`, `designDescription`, `referenceImageUrls`, `messageOnCake`, `deliveryDate`) scoped to the authenticated customer.
+
+---
+
+## Admin Endpoints (Server-Side `requireAdmin()` Guarded — `401` / `403`)
+- **Products:** `GET/POST /api/admin/products`, `PATCH/DELETE /api/admin/products/[id]`
+- **Orders:** `GET /api/admin/orders` (`?status=...`), `GET/PATCH /api/admin/orders/[id]`
+- **Custom Orders:** `GET /api/admin/custom-orders` (`?status=...`), `PATCH /api/admin/custom-orders/[id]` (`status`, `adminNotes`)
+- **Contacts:** `GET/DELETE /api/admin/contacts`
 
 ---
 

@@ -1,8 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
+import mongoose from "mongoose";
+import dbConnect from "@/lib/dbConnect";
+import Order from "@/models/Order";
 import { requireAdmin } from "@/lib/auth";
-import { transitionOrderStatus } from "@/services/orderService";
+import { serializeOrder, transitionOrderStatus } from "@/services/orderService";
 import { updateOrderStatusSchema } from "@/validations/order";
 import { handleRouteError } from "@/utils/apiResponse";
+
+export async function GET(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    await requireAdmin(request);
+    const { id } = await context.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return NextResponse.json({ error: "Invalid order ID" }, { status: 400 });
+    }
+    await dbConnect();
+    const order = await Order.findById(id);
+    if (!order) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+    const { origin } = new URL(request.url);
+    return NextResponse.json({ order: serializeOrder(order, origin) });
+  } catch (error) {
+    return handleRouteError(error);
+  }
+}
 
 export async function PATCH(
   request: NextRequest,
