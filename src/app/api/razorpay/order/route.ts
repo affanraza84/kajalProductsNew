@@ -1,30 +1,10 @@
-import { NextResponse } from 'next/server';
-import Razorpay from 'razorpay';
+import { NextRequest } from "next/server";
+import { POST as checkoutPost } from "@/app/api/orders/checkout/route";
 
-
-export async function POST(request: Request) {
-    try {
-        const razorpay = new Razorpay({
-            key_id: process.env.RAZORPAY_KEY_ID || "",
-            key_secret: process.env.RAZORPAY_KEY_SECRET || "",
-        });
-
-        const { amount, currency = 'INR' } = await request.json();
-
-        const options = {
-            amount: amount * 100, // Amount in lowest denomination (paise)
-            currency,
-            receipt: `receipt_${Date.now()}`,
-        };
-
-        const order = await razorpay.orders.create(options);
-
-        return NextResponse.json(order);
-    } catch (error) {
-        console.error("Error creating Razorpay order:", error);
-        return NextResponse.json(
-            { error: "Error creating order" },
-            { status: 500 }
-        );
-    }
+/**
+ * Legacy endpoint preserved for compatibility; delegates directly to
+ * authenticated, server-calculated `/api/orders/checkout`.
+ */
+export async function POST(request: NextRequest) {
+  return checkoutPost(request);
 }

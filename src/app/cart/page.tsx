@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "@/context/CartContext";
+import { useUser } from "@clerk/nextjs";
 import { toast } from "sonner";
 import { FiTrash2, FiArrowLeft, FiShoppingBag, FiMinus, FiPlus, FiShield, FiLock, FiCreditCard, FiShare2 } from "react-icons/fi";
 import { motion, AnimatePresence } from "framer-motion";
@@ -27,11 +28,17 @@ interface Product {
 }
 
 export default function CartPage() {
-  const { cartItems, removeFromCart, updateQuantity, getCartTotal, cartCount, addToCart } = useCart();
+  const { cartItems, removeFromCart, updateQuantity, getCartTotal, cartCount, addToCart, clearCart } = useCart();
+  const { isSignedIn, user } = useUser();
   const [recommendations, setRecommendations] = useState<Product[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
 
   const handleCheckout = async () => {
+    if (!isSignedIn) {
+        toast.error("Please sign in to complete your order.");
+        return;
+    }
+
     setIsProcessing(true);
 
     if (!window.Razorpay) {
@@ -41,20 +48,21 @@ export default function CartPage() {
     }
 
     try {
-        if (!process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID) {
-           toast.error("Payment configuration missing. Contact support.");
-           setIsProcessing(false);
-           return;
-        }
-
-        const response = await fetch('/api/razorpay/order', {
+        const response = await fetch('/api/orders/checkout', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify({
-                amount: getCartTotal(),
-                currency: 'INR',
+                items: cartItems.map((item) => ({
+                    productId: item.productId,
+                    legacyId: item.id,
+                    quantity: item.quantity,
+                })),
+                customerName: user?.fullName || user?.firstName || "Kajal Customer",
+                customerEmail: user?.primaryEmailAddress?.emailAddress,
+                customerPhone: user?.primaryPhoneNumber?.phoneNumber,
+                platform: 'web',
             }),
         });
 
@@ -64,21 +72,42 @@ export default function CartPage() {
             throw new Error(data.error || 'Something went wrong');
         }
 
+        const keyId = data.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+        if (!keyId) {
+           toast.error("Payment configuration missing. Contact support.");
+           setIsProcessing(false);
+           return;
+        }
+
         const options = {
-            key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID, // Enter the Key ID generated from the Dashboard
-            amount: data.amount,
+            key: keyId,
+            amount: data.amountInPaise,
             currency: data.currency,
             name: "Kajal Bakery",
             description: "Delicious Cakes & Snacks",
-            order_id: data.id,
-            handler: function (response: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }) {
-                toast.success(`Payment Successful! Payment ID: ${response.razorpay_payment_id}`);
-                // Here you would typically save the order to your database
+            order_id: data.razorpayOrderId,
+            handler: async function (paymentResult: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }) {
+                try {
+                    const verifyRes = await fetch('/api/orders/verify', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(paymentResult),
+                    });
+                    const verifyData = await verifyRes.json();
+                    if (!verifyRes.ok) {
+                        throw new Error(verifyData.error || 'Payment verification failed');
+                    }
+                    clearCart();
+                    toast.success(`Order confirmed! Payment ID: ${paymentResult.razorpay_payment_id}`);
+                } catch (err) {
+                    console.error("Payment verification error:", err);
+                    toast.error("Payment captured, but verification failed. Please contact support.");
+                }
             },
             prefill: {
-                name: "Kajal Customer",
-                email: "customer@example.com",
-                contact: "9999999999",
+                name: user?.fullName || user?.firstName || "Kajal Customer",
+                email: user?.primaryEmailAddress?.emailAddress || "",
+                contact: user?.primaryPhoneNumber?.phoneNumber || "",
             },
             theme: {
                 color: "#db2777",
@@ -89,7 +118,7 @@ export default function CartPage() {
         rzp1.open();
     } catch (error) {
         console.error("Checkout error:", error);
-        toast.error("Failed to initiate checkout. Please try again.");
+        toast.error(error instanceof Error ? error.message : "Failed to initiate checkout. Please try again.");
     } finally {
         setIsProcessing(false);
     }

@@ -3,7 +3,7 @@ export const cakes = [
         "id": 1,
         "title": "Strawberry Bliss",
         "description": "A light and airy strawberry cake topped with fresh strawberries and whipped cream.",
-        "price": 1,
+        "price": 2890,
         "ingredients": "Flour, Sugar, Strawberries, Cream, Eggs",
         "isFeatured": true,
         "image": "/images/products/cake95.jpg"
