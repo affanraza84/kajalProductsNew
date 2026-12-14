@@ -12,7 +12,7 @@ function base64UrlEncode(input) {
 }
 
 function signRs256Jwt(payload, privateKeyPem) {
-  const header = { alg: "RS256", typ: "JWT" };
+  const header = { alg: "RS256", typ: "JWT", cat: "cl_B7d4PD111AAA" };
   const encodedHeader = base64UrlEncode(JSON.stringify(header));
   const encodedPayload = base64UrlEncode(JSON.stringify(payload));
   const signingInput = `${encodedHeader}.${encodedPayload}`;

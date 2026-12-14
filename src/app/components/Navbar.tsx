@@ -7,7 +7,7 @@ import { useCart } from "@/context/CartContext";
 import { FiMenu, FiX, FiSearch, FiShoppingBag, FiUser, FiShoppingCart, FiChevronRight } from "react-icons/fi";
 import { motion, AnimatePresence, Variants } from "framer-motion";
 import Image from "next/image";
-import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
+import { Show, SignInButton, UserButton } from "@clerk/nextjs";
 
 const menuItems = [
   { title: "Home", href: "/" },
@@ -121,14 +121,14 @@ function Navbar({ className }: { className?: string }) {
                 )}
             </Link>
 
-            <SignedOut>
+            <Show when="signed-out">
               <SignInButton mode="modal">
                 <button className="px-4 py-2 rounded-full border border-pink-200 text-pink-600 hover:bg-pink-50 text-sm font-medium transition-colors">
                   Sign In
                 </button>
               </SignInButton>
-            </SignedOut>
-            <SignedIn>
+            </Show>
+            <Show when="signed-in">
               <UserButton 
                 appearance={{
                   elements: {
@@ -136,7 +136,7 @@ function Navbar({ className }: { className?: string }) {
                   }
                 }}
               />
-            </SignedIn>
+            </Show>
           </div>
       </div>
 
@@ -232,7 +232,7 @@ function Navbar({ className }: { className?: string }) {
 
                 {/* Mobile Auth Buttons */}
                 <motion.div variants={itemVariants}>
-                  <SignedOut>
+                  <Show when="signed-out">
                     <SignInButton mode="modal">
                       <button 
                         onClick={() => setIsOpen(false)}
@@ -241,16 +241,16 @@ function Navbar({ className }: { className?: string }) {
                         Sign In
                       </button>
                     </SignInButton>
-                  </SignedOut>
-                  <SignedIn>
+                  </Show>
+                  <Show when="signed-in">
                     <div className="flex items-center gap-3 p-4 rounded-xl bg-white border border-pink-100 shadow-sm">
-                      <UserButton afterSignOutUrl="/" />
+                      <UserButton />
                       <div className="flex flex-col">
                         <span className="text-sm font-bold text-gray-900">My Account</span>
                         <span className="text-xs text-gray-500">Manage profile</span>
                       </div>
                     </div>
-                  </SignedIn>
+                  </Show>
                 </motion.div>
               </div>
               
