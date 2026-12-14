@@ -9,9 +9,10 @@ import {
 import Product from "@/models/Product";
 import {
   ensureProductsSeeded,
+  parseIngredients,
   serializeProduct,
   slugify,
-} from "@/lib/productUtils";
+} from "@/lib/productService";
 
 export async function GET(request: NextRequest) {
   const authUser = await getAuthenticatedUser();
@@ -19,9 +20,9 @@ export async function GET(request: NextRequest) {
   if (!(await isUserAdmin(authUser.userId))) return forbiddenResponse();
 
   try {
-    await dbConnect();
-    await ensureProductsSeeded();
     const { origin } = new URL(request.url);
+    await dbConnect();
+    await ensureProductsSeeded(origin);
     const products = await Product.find().sort({ legacyId: 1, createdAt: -1 }).lean();
 
     return NextResponse.json({
@@ -43,42 +44,47 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const {
-      title,
-      description,
-      price,
-      category,
-      ingredients = "",
-      isFeatured = false,
-      isAvailable = true,
-      image,
-      stock = 50,
-    } = body;
+    const name = body.name ?? body.title;
+    const description = body.description;
+    const category = body.category;
+    const priceInPaise =
+      body.priceInPaise !== undefined
+        ? Math.round(Number(body.priceInPaise))
+        : Math.round(Number(body.price) * 100);
+    const images: string[] = Array.isArray(body.images)
+      ? body.images
+      : body.image
+        ? [body.image]
+        : [];
+    const ingredients = parseIngredients(body.ingredients ?? []);
+    const isFeatured = Boolean(body.isFeatured ?? false);
+    const isAvailable = Boolean(body.isAvailable ?? true);
+    const stock = Math.max(0, Math.floor(Number(body.stock ?? 50)));
 
-    if (!title || !description || !price || !category || !image) {
+    if (!name || !description || !priceInPaise || !category || images.length === 0) {
       return NextResponse.json(
-        { error: "title, description, price, category, and image are required" },
+        { error: "name, description, price, category, and image are required" },
         { status: 400 }
       );
     }
 
     await dbConnect();
 
-    const baseSlug = slugify(title);
+    const baseSlug = slugify(name);
     const existingSlug = await Product.findOne({ slug: baseSlug }).lean();
     const slug = existingSlug ? `${baseSlug}-${Date.now()}` : baseSlug;
 
     const created = await Product.create({
       slug,
-      title,
+      name,
       description,
-      price: Number(price),
+      priceInPaise,
       category,
       ingredients,
-      isFeatured: Boolean(isFeatured),
-      isAvailable: Boolean(isAvailable),
-      image,
-      stock: Number(stock),
+      isFeatured,
+      isAvailable,
+      images,
+      stock,
     });
 
     const { origin } = new URL(request.url);

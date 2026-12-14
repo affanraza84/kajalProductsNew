@@ -3,8 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { cakes } from "../../data/cakes";
-import { cookies } from "../../data/cookies";
+import { useProducts } from "../../hooks/useProducts";
 import { CardBody, CardContainer, CardItem } from "../components/ui/3d-card";
 import { useCart } from "@/context/CartContext";
 import { useReviews } from "@/context/ReviewContext";
@@ -61,14 +60,14 @@ export default function ProductsPage() {
   };
 
   // Determine the list of products to display based on activeCategory
-  const combinedProducts = [...cakes, ...cookies];
+  const { products: allProducts } = useProducts();
   const [activeCategory, setActiveCategory] = useState("All");
 
-  const filteredProducts = activeCategory === "All" 
-    ? combinedProducts 
+  const filteredProducts = activeCategory === "All"
+    ? allProducts
     : activeCategory === "Cakes"
-      ? cakes
-      : cookies;
+      ? allProducts.filter((p) => p.category === "cake")
+      : allProducts.filter((p) => p.category === "cookie");
 
   return (
     <div className="min-h-screen bg-white relative overflow-hidden flex flex-col pt-32 pb-20">

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
 import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth";
 import Order from "@/models/Order";
-import { resolveImageUrl } from "@/lib/productUtils";
+import { resolveImageUrl } from "@/lib/productService";
 
 export async function GET(request: NextRequest) {
   const authUser = await getAuthenticatedUser();

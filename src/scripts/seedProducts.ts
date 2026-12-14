@@ -1,22 +1,33 @@
 import "dotenv/config";
 import dbConnect from "../lib/dbConnect";
 import Product from "../models/Product";
-import { getStaticSeedProducts } from "../lib/productUtils";
+import { getStaticSeedProducts } from "../lib/productService";
 
 async function seedProducts() {
   await dbConnect();
-  const seedDocs = getStaticSeedProducts();
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const seedDocs = getStaticSeedProducts(baseUrl);
+
+  let inserted = 0;
+  let skipped = 0;
 
   for (const item of seedDocs) {
-    await Product.updateOne(
+    const res = await Product.updateOne(
       { legacyId: item.legacyId },
       { $setOnInsert: item },
       { upsert: true }
     );
+    if (res.upsertedCount > 0) {
+      inserted++;
+    } else {
+      skipped++;
+    }
   }
 
   const total = await Product.countDocuments();
-  console.log(`Seed complete. Total products in database: ${total}`);
+  console.log(
+    `Seed complete. Inserted: ${inserted}, Existing skipped: ${skipped}, Total products: ${total}`
+  );
   process.exit(0);
 }
 

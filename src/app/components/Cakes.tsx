@@ -7,7 +7,7 @@ import Image from "next/image";
 import { useUser } from "@clerk/nextjs";
 import { AuthModal } from "./ui/AuthModal";
 import { FiShoppingCart, FiStar } from "react-icons/fi";
-import { cakes } from "../../data/cakes";
+import { useProducts } from "../../hooks/useProducts";
 import { toast } from "sonner";
 import { useCart } from "@/context/CartContext";
 import { useReviews } from "@/context/ReviewContext";
@@ -39,9 +39,8 @@ function Cakes() {
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
-  const productsDetails = cakes.filter(
-    (product: Product) => product.isFeatured
-  );
+  const { products: featuredCakes } = useProducts({ category: "cake", featured: true });
+  const productsDetails = featuredCakes;
 
   const isProductInCart = (productId: number) => {
       return cartItems.some((item) => item.id === productId);

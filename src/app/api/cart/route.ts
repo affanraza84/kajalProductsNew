@@ -4,7 +4,7 @@ import dbConnect from "@/lib/dbConnect";
 import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth";
 import Cart from "@/models/Cart";
 import Product, { IProduct } from "@/models/Product";
-import { ensureProductsSeeded, resolveImageUrl } from "@/lib/productUtils";
+import { ensureProductsSeeded, resolveImageUrl } from "@/lib/productService";
 
 async function findProductByIdentifier(identifier: string | number) {
   if (typeof identifier === "string" && mongoose.Types.ObjectId.isValid(identifier)) {
@@ -17,7 +17,7 @@ async function findProductByIdentifier(identifier: string | number) {
     if (byLegacy) return byLegacy;
   }
   if (typeof identifier === "string") {
-    return Product.findOne({ slug: identifier });
+    return Product.findOne({ slug: identifier.toLowerCase() });
   }
   return null;
 }
@@ -31,16 +31,18 @@ async function hydrateCart(userId: string, origin: string) {
   const hydratedItems = cart.items
     .map((item) => {
       const product = item.productId as unknown as IProduct | null;
-      if (!product || !product.title) return null;
+      if (!product || !product.name) return null;
+      const firstImage = product.images?.[0] || "";
       return {
         productId: String(product._id),
         id: product.legacyId ?? String(product._id),
         legacyId: product.legacyId,
-        title: product.title,
+        title: product.name,
         description: product.description,
-        price: product.price,
-        image: resolveImageUrl(product.image, origin),
-        imagePath: product.image,
+        price: Math.round(product.priceInPaise / 100),
+        priceInPaise: product.priceInPaise,
+        image: resolveImageUrl(firstImage, origin),
+        imagePath: firstImage,
         quantity: item.quantity,
       };
     })
@@ -60,9 +62,9 @@ export async function GET(request: NextRequest) {
   if (!authUser) return unauthorizedResponse();
 
   try {
-    await dbConnect();
-    await ensureProductsSeeded();
     const { origin } = new URL(request.url);
+    await dbConnect();
+    await ensureProductsSeeded(origin);
     const data = await hydrateCart(authUser.userId, origin);
     return NextResponse.json(data);
   } catch (error) {
@@ -76,6 +78,7 @@ export async function POST(request: NextRequest) {
   if (!authUser) return unauthorizedResponse();
 
   try {
+    const { origin } = new URL(request.url);
     const body = await request.json();
     const identifier = body.productId ?? body.legacyId ?? body.id;
     const quantity = Math.max(1, Number(body.quantity ?? 1));
@@ -88,7 +91,7 @@ export async function POST(request: NextRequest) {
     }
 
     await dbConnect();
-    await ensureProductsSeeded();
+    await ensureProductsSeeded(origin);
 
     const product = await findProductByIdentifier(identifier);
     if (!product || !product.isAvailable) {
@@ -114,7 +117,6 @@ export async function POST(request: NextRequest) {
     }
 
     await cart.save();
-    const { origin } = new URL(request.url);
     const data = await hydrateCart(authUser.userId, origin);
     return NextResponse.json(data);
   } catch (error) {
@@ -128,6 +130,7 @@ export async function PATCH(request: NextRequest) {
   if (!authUser) return unauthorizedResponse();
 
   try {
+    const { origin } = new URL(request.url);
     const body = await request.json();
     const identifier = body.productId ?? body.legacyId ?? body.id;
     const quantity = Number(body.quantity);
@@ -140,7 +143,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     await dbConnect();
-    await ensureProductsSeeded();
+    await ensureProductsSeeded(origin);
 
     const product = await findProductByIdentifier(identifier);
     if (!product) {
@@ -172,7 +175,6 @@ export async function PATCH(request: NextRequest) {
     }
 
     await cart.save();
-    const { origin } = new URL(request.url);
     const data = await hydrateCart(authUser.userId, origin);
     return NextResponse.json(data);
   } catch (error) {
@@ -186,12 +188,13 @@ export async function PUT(request: NextRequest) {
   if (!authUser) return unauthorizedResponse();
 
   try {
+    const { origin } = new URL(request.url);
     const body = await request.json();
     const rawItems: Array<{ productId?: string; legacyId?: number; id?: number; quantity: number }> =
       Array.isArray(body.items) ? body.items : [];
 
     await dbConnect();
-    await ensureProductsSeeded();
+    await ensureProductsSeeded(origin);
 
     const resolvedItems = [];
     for (const raw of rawItems) {
@@ -214,7 +217,6 @@ export async function PUT(request: NextRequest) {
       { upsert: true, new: true }
     );
 
-    const { origin } = new URL(request.url);
     const data = await hydrateCart(authUser.userId, origin);
     return NextResponse.json(data);
   } catch (error) {
@@ -233,10 +235,7 @@ export async function DELETE(request: NextRequest) {
     const productIdParam = searchParams.get("productId");
 
     if (!productIdParam) {
-      await Cart.findOneAndUpdate(
-        { userId: authUser.userId },
-        { items: [] }
-      );
+      await Cart.findOneAndUpdate({ userId: authUser.userId }, { items: [] });
       return NextResponse.json({ items: [], totalAmount: 0, itemCount: 0 });
     }
 

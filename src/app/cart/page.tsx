@@ -7,7 +7,7 @@ import { useUser } from "@clerk/nextjs";
 import { toast } from "sonner";
 import { FiTrash2, FiArrowLeft, FiShoppingBag, FiMinus, FiPlus, FiShield, FiLock, FiCreditCard, FiShare2 } from "react-icons/fi";
 import { motion, AnimatePresence } from "framer-motion";
-import { cakes } from "../../data/cakes";
+import { useProducts } from "../../hooks/useProducts";
 import Script from "next/script";
 
 declare global {
@@ -124,16 +124,19 @@ export default function CartPage() {
     }
   };
 
+  const { products: cakeProducts } = useProducts({ category: "cake" });
+
   useEffect(() => {
+    if (cakeProducts.length === 0) return;
     // Randomly select 3 products for recommendations
     const cryptoRandom = () => {
         const array = new Uint32Array(1);
         window.crypto.getRandomValues(array);
         return array[0] / (0xffffffff + 1);
     };
-    const shuffled = [...cakes].sort(() => 0.5 - cryptoRandom());
+    const shuffled = [...cakeProducts].sort(() => 0.5 - cryptoRandom());
     setRecommendations(shuffled.slice(0, 3));
-  }, []);
+  }, [cakeProducts]);
 
   if (cartItems.length === 0) {
     return (

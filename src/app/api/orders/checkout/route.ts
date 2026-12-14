@@ -6,7 +6,7 @@ import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth";
 import Product from "@/models/Product";
 import Cart from "@/models/Cart";
 import Order from "@/models/Order";
-import { ensureProductsSeeded } from "@/lib/productUtils";
+import { ensureProductsSeeded } from "@/lib/productService";
 
 interface CheckoutItemInput {
   productId?: string;
@@ -29,8 +29,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const { origin } = new URL(request.url);
     await dbConnect();
-    await ensureProductsSeeded();
+    await ensureProductsSeeded(origin);
 
     const body = await request.json().catch(() => ({}));
     let requestedItems: CheckoutItemInput[] = Array.isArray(body.items)
@@ -58,7 +59,7 @@ export async function POST(request: NextRequest) {
 
     // Resolve every product from MongoDB and compute total server-side
     const orderItems = [];
-    let totalAmount = 0;
+    let totalInPaise = 0;
 
     for (const item of requestedItems) {
       const qty = Math.floor(Number(item.quantity));
@@ -92,19 +93,20 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      totalAmount += product.price * qty;
+      totalInPaise += product.priceInPaise * qty;
       orderItems.push({
         productId: product._id as mongoose.Types.ObjectId,
         legacyId: product.legacyId,
-        title: product.title,
-        unitPrice: product.price,
+        title: product.name,
+        unitPrice: Math.round(product.priceInPaise / 100),
         quantity: qty,
-        image: product.image,
+        image: product.images?.[0] || "",
       });
     }
 
     const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
-    const amountInPaise = Math.round(totalAmount * 100);
+    const amountInPaise = totalInPaise;
+    const totalAmount = Math.round(totalInPaise / 100);
 
     const rzpOrder = await razorpay.orders.create({
       amount: amountInPaise,

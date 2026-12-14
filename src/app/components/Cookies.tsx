@@ -1,11 +1,11 @@
 "use client";
 
 import { HoverEffect } from "./ui/card-hover-effect";
-import { cookies } from "../../data/cookies";
+import { useProducts } from "../../hooks/useProducts";
 import Link from "next/link";
 
 function Cookies() {
-  const featuredCookies = cookies;
+  const { products: featuredCookies } = useProducts({ category: "cookie" });
 
   return (
     <section id="cookies">

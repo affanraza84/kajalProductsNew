@@ -6,14 +6,14 @@ import { toast } from "sonner";
 interface AdminProduct {
   id: string;
   legacyId?: number;
-  title: string;
+  name: string;
   description: string;
-  price: number;
+  priceInRupees: number;
   category: "cake" | "cookie";
-  ingredients: string;
+  ingredients: string[];
   isFeatured: boolean;
   isAvailable: boolean;
-  image: string;
+  images: string[];
   stock: number;
 }
 
@@ -87,7 +87,7 @@ export default function AdminProductsPage() {
         body: JSON.stringify({ isAvailable: !product.isAvailable }),
       });
       if (!res.ok) throw new Error("Update failed");
-      toast.success(`Updated ${product.title}`);
+      toast.success(`Updated ${product.name}`);
       fetchProducts();
     } catch {
       toast.error("Failed to update availability");
@@ -100,7 +100,7 @@ export default function AdminProductsPage() {
         method: "DELETE",
       });
       if (!res.ok) throw new Error("Delete failed");
-      toast.success(`Deleted ${product.title}`);
+      toast.success(`Deleted ${product.name}`);
       setProducts((prev) => prev.filter((p) => p.id !== product.id));
     } catch {
       toast.error("Failed to delete product");
@@ -191,12 +191,12 @@ export default function AdminProductsPage() {
               {products.map((product) => (
                 <tr key={product.id}>
                   <td className="py-3 px-4 font-medium text-gray-900">
-                    {product.title}
+                    {product.name}
                   </td>
                   <td className="py-3 px-4 capitalize text-gray-600">
                     {product.category}
                   </td>
-                  <td className="py-3 px-4 text-gray-900">₹{product.price}</td>
+                  <td className="py-3 px-4 text-gray-900">₹{product.priceInRupees}</td>
                   <td className="py-3 px-4 text-gray-600">{product.stock}</td>
                   <td className="py-3 px-4">
                     <span

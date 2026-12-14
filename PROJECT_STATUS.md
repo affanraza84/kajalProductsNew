@@ -1,7 +1,7 @@
 # Kajal Bakery — Project Status (`PROJECT_STATUS.md`)
 
 **Last Updated:** 2026-12-14  
-**Status:** Shared Backend, Secure Checkout, and Admin Platform Implemented
+**Status:** Shared MongoDB Product Catalogue, v1 Product APIs, and Storefront Integration Complete
 
 ---
 
@@ -9,13 +9,10 @@
 
 | Area | Implementation | Status |
 | --- | --- | --- |
-| **Customer Storefront (Web)** | Next.js 15 pages (`/`, `/products`, `/cookies`, `/outlets`, `/cart`, `/contact`) | Live |
-| **MongoDB Connection** | Cached singleton `src/lib/dbConnect.ts` (`MONGODB_DB_NAME` / `"affan"`) | Done |
-| **Mongoose Models** | `Contact.ts` (duplicate removed), `Product.ts`, `Cart.ts`, `Order.ts` | Done |
-| **Product Catalogue API** | `/api/products` & `/api/products/[id]` with absolute image URL resolution & auto-seed | Done |
-| **Cart Sync** | MongoDB `Cart` via `/api/cart` + `CartContext.tsx` web sync | Done |
-| **Authentication** | Clerk `auth()` in `src/lib/auth.ts` (web cookies + Bearer JWT) + `middleware.ts` `/admin` guard | Done |
-| **Razorpay Checkout** | Server-computed `/api/orders/checkout`, HMAC-SHA256 `/api/orders/verify`, `/api/webhooks/razorpay` | Done |
-| **Order History** | `GET /api/orders` for authenticated web & Android clients | Done |
-| **Admin Platform** | `/admin` dashboard (`products`, `orders`, `contacts`) + `/api/admin/*` | Done |
-| **Next Step** | Connect Expo/React Native Android client to the `/api/*` endpoints | Ready |
+| **Product Model** | `src/models/Product.ts` (`name`, `slug`, `priceInPaise`, `category`, `ingredients`, `images`, `legacyId`, `timestamps`) | Done |
+| **Seed & Migration** | `src/scripts/seedProducts.ts` + `ensureProductsSeeded()` (idempotent upsert by `legacyId`, `Strawberry Bliss` = `289000` paise) | Done |
+| **Product Service** | `src/lib/productService.ts` (`getActiveProducts`, `getProductById`, `getProductBySlug`, `getFeaturedProducts`, `getCategories`, `isProductAvailable`) | Done |
+| **Public v1 APIs** | `GET /api/v1/products`, `GET /api/v1/products/[id]`, `GET /api/v1/categories` | Done |
+| **Website Compatibility** | `/products`, `/cookies`, `/cart`, `Cakes.tsx`, `Cookies.tsx` via `useProducts()` hook | Done |
+| **MongoDB Connection** | Cached singleton `src/lib/dbConnect.ts` | Done |
+| **Cart, Checkout & Admin** | `/api/cart`, `/api/orders/checkout`, `/api/orders/verify`, `/api/webhooks/razorpay`, `/admin` | Done |

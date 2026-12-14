@@ -3,7 +3,7 @@ import dbConnect from "@/lib/dbConnect";
 import Product from "@/models/Product";
 import Order from "@/models/Order";
 import Contact from "@/models/Contact";
-import { ensureProductsSeeded } from "@/lib/productUtils";
+import { ensureProductsSeeded } from "@/lib/productService";
 
 export const dynamic = "force-dynamic";
 

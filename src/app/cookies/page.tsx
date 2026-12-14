@@ -1,9 +1,10 @@
 "use client";
 import React from 'react';
 import { HoverEffect } from "../components/ui/card-hover-effect";
-import { cookies } from "../../data/cookies";
+import { useProducts } from "../../hooks/useProducts";
 
 export default function CookiesPage() {
+  const { products: cookies } = useProducts({ category: "cookie" });
   return (
     <div className="min-h-screen bg-gradient-to-b from-pink-100 to-white pt-24 pb-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
