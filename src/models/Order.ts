@@ -13,8 +13,10 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 export const PAYMENT_STATUSES = [
   "PENDING",
+  "PAYMENT_INITIATED",
   "PAID",
   "FAILED",
+  "REFUND_PENDING",
   "REFUNDED",
 ] as const;
 

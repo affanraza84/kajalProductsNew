@@ -48,10 +48,13 @@ export default function CartPage() {
     }
 
     try {
-        const response = await fetch('/api/orders/checkout', {
+        const idempotencyKey = `web_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+
+        const orderRes = await fetch('/api/v1/orders', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'Idempotency-Key': idempotencyKey,
             },
             body: JSON.stringify({
                 items: cartItems.map((item) => ({
@@ -66,13 +69,30 @@ export default function CartPage() {
             }),
         });
 
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.error || 'Something went wrong');
+        const orderPayload = await orderRes.json();
+        if (!orderRes.ok || !orderPayload?.success) {
+            throw new Error(orderPayload?.error?.message || 'Failed to create order');
         }
 
-        const keyId = data.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+        const internalOrderId = orderPayload.data.order.id;
+
+        const paymentRes = await fetch('/api/v1/payments/razorpay/order', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                orderId: internalOrderId,
+            }),
+        });
+
+        const paymentPayload = await paymentRes.json();
+        if (!paymentRes.ok || !paymentPayload?.success) {
+            throw new Error(paymentPayload?.error?.message || 'Failed to initiate payment');
+        }
+
+        const paymentData = paymentPayload.data;
+        const keyId = paymentData.keyId || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
         if (!keyId) {
            toast.error("Payment configuration missing. Contact support.");
            setIsProcessing(false);
@@ -81,24 +101,24 @@ export default function CartPage() {
 
         const options = {
             key: keyId,
-            amount: data.amountInPaise,
-            currency: data.currency,
+            amount: paymentData.amountInPaise,
+            currency: paymentData.currency,
             name: "Kajal Bakery",
-            description: "Delicious Cakes & Snacks",
-            order_id: data.razorpayOrderId,
+            description: `Order ${paymentData.orderNumber}`,
+            order_id: paymentData.razorpayOrderId,
             handler: async function (paymentResult: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }) {
                 try {
-                    const verifyRes = await fetch('/api/orders/verify', {
+                    const verifyRes = await fetch('/api/v1/payments/razorpay/verify', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(paymentResult),
                     });
-                    const verifyData = await verifyRes.json();
-                    if (!verifyRes.ok) {
-                        throw new Error(verifyData.error || 'Payment verification failed');
+                    const verifyPayload = await verifyRes.json();
+                    if (!verifyRes.ok || !verifyPayload?.success) {
+                        throw new Error(verifyPayload?.error?.message || 'Payment verification failed');
                     }
                     clearCart();
-                    toast.success(`Order confirmed! Payment ID: ${paymentResult.razorpay_payment_id}`);
+                    toast.success(`Order ${paymentData.orderNumber} confirmed! Payment ID: ${paymentResult.razorpay_payment_id}`);
                 } catch (err) {
                     console.error("Payment verification error:", err);
                     toast.error("Payment captured, but verification failed. Please contact support.");
@@ -115,6 +135,9 @@ export default function CartPage() {
         };
 
         const rzp1 = new window.Razorpay(options);
+        rzp1.on('payment.failed', function () {
+            toast.error("Payment failed or was cancelled. You can retry checkout anytime.");
+        });
         rzp1.open();
     } catch (error) {
         console.error("Checkout error:", error);

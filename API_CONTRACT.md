@@ -89,3 +89,19 @@ Retrieves a single order by `ObjectId` scoped to the authenticated user (`404` i
 
 ### 9. `GET /api/v1/custom-orders` & `POST /api/v1/custom-orders`
 Lists or submits custom cake order requests (`occasion`, `flavor`, `weightKg`, `messageOnCake`, `deliveryDate`, `notes`).
+
+---
+
+## Razorpay Payment Endpoints
+
+### 10. `POST /api/v1/payments/razorpay/order` (Authenticated)
+Accepts `{ "orderId": "ORDER_OBJECT_ID" }`. Validates order ownership and creates (or reuses on interrupted checkout) a Razorpay order using the server-calculated `totalInPaise`.  
+Returns `{ paymentId, paymentNumber, orderId, orderNumber, razorpayOrderId, amountInPaise, amountInRupees, currency, keyId, reused }`.
+
+### 11. `POST /api/v1/payments/razorpay/verify` (Authenticated)
+Accepts `{ razorpay_order_id, razorpay_payment_id, razorpay_signature }`. Verifies HMAC-SHA256 signature, amount, currency, and ownership; marks `Payment` & `Order` as `PAID` (and `Order.orderStatus` as `PROCESSING`); clears user's `Cart`. Idempotent on repeated calls.
+
+### 12. `POST /api/v1/webhooks/razorpay` (Razorpay Signed Webhook)
+Verifies `x-razorpay-signature` against `RAZORPAY_WEBHOOK_SECRET` using the raw request body and deduplicates via `x-razorpay-event-id`. Handles `payment.captured`, `payment.failed`, `refund.created`, and `refund.processed`.
+
+> **Android / Expo Note:** `react-native-razorpay` requires an Expo Development Build (`expo-dev-client` / EAS Build) and is not supported in standard Expo Go.
