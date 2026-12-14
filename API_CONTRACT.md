@@ -1,85 +1,67 @@
-# Kajal Bakery — Public Product API Contract (`API_CONTRACT.md`)
+# Kajal Bakery — Shared Backend API Contract (`API_CONTRACT.md`)
 
 **Base Path:** `/api/v1`  
-**Authentication:** Not required for public product & category endpoints.
+**Clients:** Next.js Web Storefront, Web Admin Dashboard, Expo / React Native Android App
 
 ---
 
-## 1. `GET /api/v1/products`
+## Response Convention
 
-Returns active (`isAvailable: true`) products with pagination, filtering, and search.
-
-### Query Parameters
-
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `category` | `"cake" \| "cookie"` | — | Filter by product category |
-| `featured` | `"true" \| "false"` | — | When `"true"`, returns only featured products |
-| `search` | `string` | — | Case-insensitive match on `name` or `description` |
-| `page` | `number` | `1` | 1-based page number |
-| `limit` | `number` | `24` | Page size (1–100) |
-
-### `200 OK` Response
-
+### Success (`2xx`)
 ```json
 {
-  "products": [
-    {
-      "id": "67...",
-      "legacyId": 1,
-      "name": "Strawberry Bliss",
-      "slug": "strawberry-bliss",
-      "description": "A light and airy strawberry cake topped with fresh strawberries and whipped cream.",
-      "priceInPaise": 289000,
-      "priceInRupees": 2890,
-      "category": "cake",
-      "ingredients": ["Flour", "Sugar", "Strawberries", "Cream", "Eggs"],
-      "images": ["https://example.com/images/products/cake95.jpg"],
-      "imagePaths": ["/images/products/cake95.jpg"],
-      "isFeatured": true,
-      "isAvailable": true,
-      "stock": 50
+  "success": true,
+  "data": {}
+}
+```
+
+### Error (`4xx` / `5xx`)
+```json
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid request",
+    "fields": {
+      "category": ["Invalid enum value"]
     }
-  ],
-  "pagination": {
-    "page": 1,
-    "limit": 24,
-    "total": 15,
-    "totalPages": 1,
-    "hasNextPage": false,
-    "hasPrevPage": false
-  },
-  "source": "mongodb"
+  }
 }
 ```
 
-### Error Responses
-- `400 Bad Request`: Invalid `category` or invalid `page`/`limit`.
+Error codes: `VALIDATION_ERROR`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `BAD_REQUEST`, `INTERNAL_ERROR`, `SERVICE_UNAVAILABLE`.
 
 ---
 
-## 2. `GET /api/v1/products/[id]`
+## Public Endpoints (No Auth Required)
 
-Retrieves a single product by MongoDB `ObjectId`, numeric `legacyId`, or `slug`.
+### 1. `GET /api/v1/products`
+Query params: `category` (`cake` | `cookie`), `featured` (`true` | `false`), `search`, `page` (default `1`), `limit` (1–100, default `24`).  
+Returns `{ products, pagination, source }`.
 
-### Responses
-- `200 OK`: `{ "product": { ... } }`
-- `400 Bad Request`: Malformed identifier.
-- `404 Not Found`: `{ "error": "Product not found" }`
+### 2. `GET /api/v1/products/[id]`
+Lookup by MongoDB `ObjectId`, `legacyId`, or `slug`.  
+Returns `{ product }` or `400` / `404`.
+
+### 3. `GET /api/v1/categories`
+Returns `{ categories: [{ slug, name, count }] }`.
 
 ---
 
-## 3. `GET /api/v1/categories`
+## Authenticated Endpoints (Clerk Session Cookie or `Authorization: Bearer <jwt>`)
 
-Returns active product categories and counts.
+### 4. `GET /api/v1/profile` & `PATCH /api/v1/profile`
+Retrieves or updates the authenticated customer's profile (`name`, `email`, `phone`, `defaultAddressId`).
 
-### `200 OK` Response
+### 5. `GET /api/v1/addresses` & `POST /api/v1/addresses`
+Lists saved delivery addresses or creates a new address (automatically manages `isDefault`).
 
-```json
-{
-  "categories": [
-    { "slug": "cake", "name": "Cakes", "count": 9 },
-    { "slug": "cookie", "name": "Cookies", "count": 6 }
-  ]
-}
-```
+### 6. `GET /api/v1/orders` & `POST /api/v1/orders`
+- `GET`: Paginated order history (`page`, `limit`) scoped to the authenticated user.
+- `POST`: Creates a `pending` order with **server-calculated totals** from MongoDB `Product` prices.
+
+### 7. `GET /api/v1/orders/[id]`
+Retrieves a single order by `ObjectId` scoped to the authenticated user.
+
+### 8. `GET /api/v1/custom-orders` & `POST /api/v1/custom-orders`
+Lists or submits custom cake order requests (`occasion`, `flavor`, `weightKg`, `messageOnCake`, `deliveryDate`, `notes`).

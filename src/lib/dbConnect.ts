@@ -33,6 +33,9 @@ async function dbConnect(): Promise<typeof mongoose> {
     cached.promise = mongoose.connect(mongoUri, {
       dbName,
       bufferCommands: false,
+      serverSelectionTimeoutMS: 5000,
+      connectTimeoutMS: 5000,
+      socketTimeoutMS: 10000,
     });
   }
 

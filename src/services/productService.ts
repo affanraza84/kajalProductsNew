@@ -1,0 +1,17 @@
+export {
+  slugify,
+  resolveImageUrl,
+  parseIngredients,
+  serializeProduct,
+  getStaticSeedProducts,
+  ensureProductsSeeded,
+  getActiveProducts,
+  getProductById,
+  getProductBySlug,
+  getFeaturedProducts,
+  isProductAvailable,
+  getCategories,
+  type SerializedProduct,
+  type ProductQueryOptions,
+  type PaginatedProductsResult,
+} from "@/lib/productService";

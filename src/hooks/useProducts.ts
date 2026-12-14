@@ -46,9 +46,10 @@ export function useProducts(options?: {
 
     fetch(`/api/v1/products?${params.toString()}`)
       .then((res) => res.json())
-      .then((data) => {
-        if (!active || !Array.isArray(data.products)) return;
-        const mapped: StorefrontProduct[] = data.products.map(
+      .then((payload) => {
+        const productList = payload?.data?.products ?? payload?.products;
+        if (!active || !Array.isArray(productList)) return;
+        const mapped: StorefrontProduct[] = productList.map(
           (p: ApiProduct, idx: number) => ({
             id: p.legacyId ?? idx + 1000,
             productId: p.id,

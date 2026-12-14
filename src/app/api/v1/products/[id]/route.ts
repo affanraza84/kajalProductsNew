@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import mongoose from "mongoose";
-import { getProductById } from "@/lib/productService";
+import { getProductById } from "@/services/productService";
+import { apiError, apiSuccess, handleRouteError } from "@/utils/apiResponse";
 
 export async function GET(
   request: NextRequest,
@@ -11,39 +12,24 @@ export async function GET(
     const { origin } = new URL(request.url);
 
     if (!id || id.trim().length === 0) {
-      return NextResponse.json(
-        { error: "Product identifier is required." },
-        { status: 400 }
-      );
+      return apiError("BAD_REQUEST", "Product identifier is required", 400);
     }
 
-    // Reject malformed hex strings that look like broken ObjectIds (24 chars but invalid hex)
-    if (id.length === 24 && /^[0-9a-fA-F]+$/.test(id) === false && !id.includes("-")) {
-      return NextResponse.json(
-        { error: "Invalid product identifier format." },
-        { status: 400 }
-      );
+    if (id.length === 24 && !/^[0-9a-fA-F]{24}$/.test(id) && !id.includes("-")) {
+      return apiError("BAD_REQUEST", "Invalid product identifier format", 400);
     }
 
-    const looksLikeObjectId = /^[0-9a-fA-F]{24}$/.test(id);
-    if (looksLikeObjectId && !mongoose.Types.ObjectId.isValid(id)) {
-      return NextResponse.json(
-        { error: "Invalid product ObjectId." },
-        { status: 400 }
-      );
+    if (/^[0-9a-fA-F]{24}$/.test(id) && !mongoose.Types.ObjectId.isValid(id)) {
+      return apiError("BAD_REQUEST", "Invalid product ObjectId", 400);
     }
 
     const product = await getProductById(id, origin);
     if (!product) {
-      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+      return apiError("NOT_FOUND", "Product not found", 404);
     }
 
-    return NextResponse.json({ product }, { status: 200 });
+    return apiSuccess({ product }, 200);
   } catch (error) {
-    console.error("GET /api/v1/products/[id] error:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch product" },
-      { status: 500 }
-    );
+    return handleRouteError(error);
   }
 }
