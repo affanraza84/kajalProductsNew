@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { FiTrash2, FiArrowLeft, FiShoppingBag, FiMinus, FiPlus, FiShield, FiLock, FiCreditCard, FiShare2 } from "react-icons/fi";
 import { motion, AnimatePresence } from "framer-motion";
 import { useProducts } from "../../hooks/useProducts";
+import { GlobalSpinner } from "../components/ui/GlobalSpinner";
 import Script from "next/script";
 
 declare global {
@@ -378,7 +379,16 @@ export default function CartPage() {
                   disabled={isProcessing}
                   className="w-full py-4 bg-gradient-to-r from-pink-600 to-rose-600 text-white rounded-xl font-bold text-lg shadow-lg shadow-pink-200 hover:shadow-xl hover:opacity-90 hover:-translate-y-0.5 transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
                 >
-                  {isProcessing ? "Processing..." : <><FiLock size={18} /> Checkout</>}
+                  {isProcessing ? (
+                    <>
+                      <GlobalSpinner size="sm" label="Processing checkout" />
+                      <span>Processing...</span>
+                    </>
+                  ) : (
+                    <>
+                      <FiLock size={18} /> Checkout
+                    </>
+                  )}
                 </button>
                 
                 {/* Trust Badges */}

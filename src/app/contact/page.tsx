@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { FiPhone, FiMail, FiMapPin, FiClock, FiInstagram, FiFacebook, FiChevronDown } from "react-icons/fi";
 import { FaWhatsapp } from "react-icons/fa";
+import { GlobalSpinner } from "../components/ui/GlobalSpinner";
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({
@@ -193,9 +194,16 @@ export default function ContactPage() {
                     <motion.button
                         type="submit"
                         disabled={loading}
-                        className="w-full py-4 rounded-xl bg-gradient-to-r from-pink-600 to-rose-600 text-white font-bold text-lg shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-70 disabled:cursor-not-allowed"
+                        className="w-full py-4 rounded-xl bg-gradient-to-r from-pink-600 to-rose-600 text-white font-bold text-lg shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                     >
-                        {loading ? "Sending Message..." : "Send Message"}
+                        {loading ? (
+                          <>
+                            <GlobalSpinner size="sm" label="Sending message" />
+                            <span>Sending Message...</span>
+                          </>
+                        ) : (
+                          "Send Message"
+                        )}
                     </motion.button>
                 </form>
                 {success && (

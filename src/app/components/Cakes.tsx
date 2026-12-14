@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import Image from "next/image"; 
 import { useUser } from "@clerk/nextjs";
 import { AuthModal } from "./ui/AuthModal";
+import { GlobalSpinner } from "./ui/GlobalSpinner";
 import { FiShoppingCart, FiStar } from "react-icons/fi";
 import { useProducts } from "../../hooks/useProducts";
 import { toast } from "sonner";
@@ -39,7 +40,7 @@ function Cakes() {
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
-  const { products: featuredCakes } = useProducts({ category: "cake", featured: true });
+  const { products: featuredCakes, loading } = useProducts({ category: "cake", featured: true });
   const productsDetails = featuredCakes;
 
   const isProductInCart = (productId: number) => {
@@ -67,6 +68,11 @@ function Cakes() {
       {/* ... rest of the component ... */}
       <div className="py-12 bg-gradient-to-b from-pink-100 to-white">
         {/* ... existing content ... */}
+        {loading ? (
+          <div className="mt-10 py-16 flex items-center justify-center">
+            <GlobalSpinner size="md" label="Loading featured cakes..." />
+          </div>
+        ) : (
         <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 justify-items-center">
           {productsDetails.map((product: Product) => (
             // ... existing map content ...
@@ -162,6 +168,7 @@ function Cakes() {
             </div>
           ))}
         </div>
+        )}
         <div className="mt-20 text-center">
           <Link
             href={"/products"}

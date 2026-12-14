@@ -11,6 +11,7 @@ import { useUser } from "@clerk/nextjs";
 import { toast } from "sonner";
 import { AuthModal } from "../components/ui/AuthModal";
 import { CustomOrderModal } from "../components/ui/CustomOrderModal";
+import { GlobalSpinner } from "../components/ui/GlobalSpinner";
 import { FiShoppingCart, FiStar, FiArrowLeft, FiArrowRight } from "react-icons/fi";
 
 interface Product {
@@ -126,8 +127,8 @@ export default function ProductsPage() {
 
         {/* Products Grid */}
         {loading ? (
-          <div className="text-center py-16 text-gray-500">
-            Loading our freshly baked collection...
+          <div className="py-20 flex items-center justify-center">
+            <GlobalSpinner size="lg" label="Loading our freshly baked collection..." />
           </div>
         ) : error ? (
           <div className="max-w-lg mx-auto my-12 p-6 rounded-2xl bg-rose-50 border border-rose-200 text-center">

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { GlobalSpinner } from "../../components/ui/GlobalSpinner";
 
 interface AdminOrder {
   id: string;
@@ -89,7 +90,9 @@ export default function AdminOrdersPage() {
       </div>
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
       {loading ? (
-        <p className="p-6 text-sm text-gray-500">Loading orders...</p>
+        <div className="py-12 flex items-center justify-center">
+          <GlobalSpinner size="md" label="Loading orders..." />
+        </div>
       ) : orders.length === 0 ? (
         <p className="p-6 text-sm text-gray-500">No orders placed yet.</p>
       ) : (

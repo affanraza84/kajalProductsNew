@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { GlobalSpinner } from "../../components/ui/GlobalSpinner";
 
 interface ContactInquiry {
   id: string;
@@ -44,8 +45,8 @@ export default function AdminContactsPage() {
 
   if (loading) {
     return (
-      <div className="bg-white p-6 rounded-2xl border border-gray-100 text-sm text-gray-500">
-        Loading inquiries...
+      <div className="bg-white py-12 px-6 rounded-2xl border border-gray-100 flex items-center justify-center">
+        <GlobalSpinner size="md" label="Loading inquiries..." />
       </div>
     );
   }

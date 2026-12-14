@@ -1,11 +1,12 @@
 "use client";
 
 import { HoverEffect } from "./ui/card-hover-effect";
+import { GlobalSpinner } from "./ui/GlobalSpinner";
 import { useProducts } from "../../hooks/useProducts";
 import Link from "next/link";
 
 function Cookies() {
-  const { products: featuredCookies } = useProducts({ category: "cookie" });
+  const { products: featuredCookies, loading } = useProducts({ category: "cookie" });
 
   return (
     <section id="cookies">
@@ -20,16 +21,22 @@ function Cookies() {
             </p>
           </div>
           <div className="mt-10">
-            <HoverEffect
-              items={featuredCookies.map((cookie) => ({
-                id: cookie.id,
-                title: cookie.title,
-                description: cookie.description,
-                image: cookie.image,
-                price: cookie.price,
-                ingredients: cookie.ingredients,
-              }))}
-            />
+            {loading ? (
+              <div className="py-12 flex items-center justify-center">
+                <GlobalSpinner size="md" label="Loading cookies..." />
+              </div>
+            ) : (
+              <HoverEffect
+                items={featuredCookies.map((cookie) => ({
+                  id: cookie.id,
+                  title: cookie.title,
+                  description: cookie.description,
+                  image: cookie.image,
+                  price: cookie.price,
+                  ingredients: cookie.ingredients,
+                }))}
+              />
+            )}
           </div>
           <div className="mt-10 text-center">
             <Link
