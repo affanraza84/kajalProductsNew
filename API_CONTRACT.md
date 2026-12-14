@@ -5,6 +5,27 @@
 
 ---
 
+## Authentication & Authorization Contract
+
+### Supported Clients
+- **Web (`@clerk/nextjs`):** Authenticates via Clerk session cookies managed by `clerkMiddleware()`.
+- **Android (`@clerk/expo`):** Authenticates via HTTP `Authorization: Bearer <clerk_session_jwt>` header.
+
+### Server-Side Token Verification (`src/lib/auth/index.ts`)
+- `verifyClerkToken(token)` verifies the JWT signature, expiry (`exp`), not-before (`nbf`), issuer, and optional `CLERK_JWT_AUDIENCE` / `CLERK_AUTHORIZED_PARTIES` using `@clerk/nextjs/server`'s `verifyToken()`.
+- `requireUser(request)` resolves the user from an explicit `Bearer` token first (never falling back to cookies if an `Authorization` header is present) or from the web session.
+- `requireAdmin(request)` enforces administrator privileges strictly server-side via:
+  1. Clerk Organization role `org_role === "org:admin"`, or
+  2. Clerk `publicMetadata.role === "admin"`, or
+  3. `ADMIN_USER_IDS` environment variable.
+- Client-supplied `userId` or `role` fields in headers, query params, or request bodies are never trusted.
+
+### Auth Error Responses (No HTML Redirects on `/api/*`)
+- **Unauthenticated (`401`):** `{ "success": false, "error": { "code": "UNAUTHORIZED", "message": "Authentication required" } }` (or `"Invalid or expired authentication token"`).
+- **Authenticated but Forbidden (`403`):** `{ "success": false, "error": { "code": "FORBIDDEN", "message": "Admin access required" } }`.
+
+---
+
 ## Response Convention
 
 ### Success (`2xx`)

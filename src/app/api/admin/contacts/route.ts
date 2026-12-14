@@ -1,20 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
 import dbConnect from "@/lib/dbConnect";
-import {
-  forbiddenResponse,
-  getAuthenticatedUser,
-  isUserAdmin,
-  unauthorizedResponse,
-} from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
+import { handleRouteError } from "@/utils/apiResponse";
 import Contact from "@/models/Contact";
 
-export async function GET() {
-  const authUser = await getAuthenticatedUser();
-  if (!authUser) return unauthorizedResponse();
-  if (!(await isUserAdmin(authUser.userId))) return forbiddenResponse();
-
+export async function GET(request: NextRequest) {
   try {
+    await requireAdmin(request);
     await dbConnect();
     const contacts = await Contact.find().sort({ createdAt: -1 }).lean();
 
@@ -29,27 +22,19 @@ export async function GET() {
       })),
     });
   } catch (error) {
-    console.error("GET /api/admin/contacts error:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch contact inquiries" },
-      { status: 500 }
-    );
+    return handleRouteError(error);
   }
 }
 
 export async function DELETE(request: NextRequest) {
-  const authUser = await getAuthenticatedUser();
-  if (!authUser) return unauthorizedResponse();
-  if (!(await isUserAdmin(authUser.userId))) return forbiddenResponse();
-
-  const { searchParams } = new URL(request.url);
-  const id = searchParams.get("id");
-
-  if (!id || !mongoose.Types.ObjectId.isValid(id)) {
-    return NextResponse.json({ error: "Valid contact ID is required" }, { status: 400 });
-  }
-
   try {
+    await requireAdmin(request);
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get("id");
+
+    if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+      return NextResponse.json({ error: "Valid contact ID is required" }, { status: 400 });
+    }
     await dbConnect();
     const deleted = await Contact.findByIdAndDelete(id);
     if (!deleted) {
@@ -57,10 +42,6 @@ export async function DELETE(request: NextRequest) {
     }
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("DELETE /api/admin/contacts error:", error);
-    return NextResponse.json(
-      { error: "Failed to delete contact inquiry" },
-      { status: 500 }
-    );
+    return handleRouteError(error);
   }
 }

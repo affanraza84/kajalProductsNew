@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import {
   createServerCalculatedOrder,
   listUserOrders,
@@ -8,10 +8,8 @@ import { createOrderSchema, orderQuerySchema } from "@/validations/order";
 import { apiSuccess, handleRouteError } from "@/utils/apiResponse";
 
 export async function GET(request: NextRequest) {
-  const authUser = await getAuthenticatedUser();
-  if (!authUser) return unauthorizedResponse();
-
   try {
+    const authUser = await requireUser(request);
     const { searchParams, origin } = new URL(request.url);
     const parsed = orderQuerySchema.parse({
       page: searchParams.get("page") ?? undefined,
@@ -31,10 +29,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const authUser = await getAuthenticatedUser();
-  if (!authUser) return unauthorizedResponse();
-
   try {
+    const authUser = await requireUser(request);
     const { origin } = new URL(request.url);
     const body = await request.json();
     const parsed = createOrderSchema.parse(body);

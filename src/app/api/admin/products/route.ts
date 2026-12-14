@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
-import {
-  forbiddenResponse,
-  getAuthenticatedUser,
-  isUserAdmin,
-  unauthorizedResponse,
-} from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
+import { handleRouteError } from "@/utils/apiResponse";
 import Product from "@/models/Product";
 import {
   ensureProductsSeeded,
@@ -15,11 +11,8 @@ import {
 } from "@/lib/productService";
 
 export async function GET(request: NextRequest) {
-  const authUser = await getAuthenticatedUser();
-  if (!authUser) return unauthorizedResponse();
-  if (!(await isUserAdmin(authUser.userId))) return forbiddenResponse();
-
   try {
+    await requireAdmin(request);
     const { origin } = new URL(request.url);
     await dbConnect();
     await ensureProductsSeeded(origin);
@@ -29,20 +22,13 @@ export async function GET(request: NextRequest) {
       products: products.map((p) => serializeProduct(p, origin)),
     });
   } catch (error) {
-    console.error("GET /api/admin/products error:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch products" },
-      { status: 500 }
-    );
+    return handleRouteError(error);
   }
 }
 
 export async function POST(request: NextRequest) {
-  const authUser = await getAuthenticatedUser();
-  if (!authUser) return unauthorizedResponse();
-  if (!(await isUserAdmin(authUser.userId))) return forbiddenResponse();
-
   try {
+    await requireAdmin(request);
     const body = await request.json();
     const name = body.name ?? body.title;
     const description = body.description;

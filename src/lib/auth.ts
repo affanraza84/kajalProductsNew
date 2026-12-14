@@ -1,5 +1,8 @@
 export {
+  verifyClerkToken,
   getAuthenticatedUser,
+  requireUser,
+  requireAdmin,
   isUserAdmin,
   unauthorizedResponse,
   forbiddenResponse,

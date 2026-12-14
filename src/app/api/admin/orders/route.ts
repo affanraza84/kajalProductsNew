@@ -1,20 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
-import {
-  forbiddenResponse,
-  getAuthenticatedUser,
-  isUserAdmin,
-  unauthorizedResponse,
-} from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
+import { handleRouteError } from "@/utils/apiResponse";
 import Order from "@/models/Order";
 import { resolveImageUrl } from "@/lib/productService";
 
 export async function GET(request: NextRequest) {
-  const authUser = await getAuthenticatedUser();
-  if (!authUser) return unauthorizedResponse();
-  if (!(await isUserAdmin(authUser.userId))) return forbiddenResponse();
-
   try {
+    await requireAdmin(request);
     await dbConnect();
     const { origin, searchParams } = new URL(request.url);
     const status = searchParams.get("status");
@@ -48,10 +41,6 @@ export async function GET(request: NextRequest) {
       })),
     });
   } catch (error) {
-    console.error("GET /api/admin/orders error:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch orders" },
-      { status: 500 }
-    );
+    return handleRouteError(error);
   }
 }

@@ -1,14 +1,12 @@
 import { NextRequest } from "next/server";
-import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { getCustomerProfile, updateCustomerProfile } from "@/services/profileService";
 import { updateProfileSchema } from "@/validations/profile";
 import { apiSuccess, handleRouteError } from "@/utils/apiResponse";
 
-export async function GET() {
-  const authUser = await getAuthenticatedUser();
-  if (!authUser) return unauthorizedResponse();
-
+export async function GET(request: NextRequest) {
   try {
+    const authUser = await requireUser(request);
     const profile = await getCustomerProfile(authUser.userId);
     return apiSuccess({ profile }, 200);
   } catch (error) {
@@ -17,10 +15,8 @@ export async function GET() {
 }
 
 export async function PATCH(request: NextRequest) {
-  const authUser = await getAuthenticatedUser();
-  if (!authUser) return unauthorizedResponse();
-
   try {
+    const authUser = await requireUser(request);
     const body = await request.json();
     const parsed = updateProfileSchema.parse(body);
     const profile = await updateCustomerProfile(authUser.userId, parsed);
