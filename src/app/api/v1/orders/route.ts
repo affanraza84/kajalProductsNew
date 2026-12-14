@@ -1,9 +1,6 @@
 import { NextRequest } from "next/server";
 import { requireUser } from "@/lib/auth";
-import {
-  createServerCalculatedOrder,
-  listUserOrders,
-} from "@/services/orderService";
+import { createOrder, listUserOrders } from "@/services/orderService";
 import { createOrderSchema, orderQuerySchema } from "@/validations/order";
 import { apiSuccess, handleRouteError } from "@/utils/apiResponse";
 
@@ -35,18 +32,25 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const parsed = createOrderSchema.parse(body);
 
-    const order = await createServerCalculatedOrder({
-      userId: authUser.userId,
-      items: parsed.items,
-      customerName: parsed.customerName,
-      customerEmail: parsed.customerEmail,
-      customerPhone: parsed.customerPhone,
-      shippingAddress: parsed.shippingAddress,
-      platform: parsed.platform,
-      origin,
-    });
+    const headerKey = request.headers.get("idempotency-key")?.trim();
+    const idempotencyKey = parsed.idempotencyKey || headerKey || undefined;
 
-    return apiSuccess({ order }, 201);
+    const { order, reused } = await createOrder(
+      authUser.userId,
+      {
+        items: parsed.items,
+        addressId: parsed.addressId,
+        shippingAddress: parsed.shippingAddress,
+        customerName: parsed.customerName,
+        customerEmail: parsed.customerEmail,
+        customerPhone: parsed.customerPhone,
+        idempotencyKey,
+        platform: parsed.platform,
+      },
+      origin
+    );
+
+    return apiSuccess({ order, reused }, reused ? 200 : 201);
   } catch (error) {
     return handleRouteError(error);
   }

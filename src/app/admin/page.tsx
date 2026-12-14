@@ -24,14 +24,16 @@ export default async function AdminOverviewPage() {
         Product.countDocuments(),
         Order.countDocuments(),
         Contact.countDocuments(),
-        Order.find({ status: { $in: ["paid", "preparing", "delivered"] } })
-          .select("totalAmount")
+        Order.find({ paymentStatus: "PAID" })
+          .select("totalInPaise")
           .lean(),
       ]);
       productCount = pCount;
       orderCount = oCount;
       contactCount = cCount;
-      paidRevenue = paidOrders.reduce((sum, o) => sum + (o.totalAmount || 0), 0);
+      paidRevenue = Math.round(
+        paidOrders.reduce((sum, o) => sum + (o.totalInPaise || 0), 0) / 100
+      );
     }
   } catch (err) {
     dbError = err instanceof Error ? err.message : "Failed to load metrics";

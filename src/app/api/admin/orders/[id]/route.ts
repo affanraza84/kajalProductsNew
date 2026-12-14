@@ -1,18 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import mongoose from "mongoose";
-import dbConnect from "@/lib/dbConnect";
 import { requireAdmin } from "@/lib/auth";
+import { transitionOrderStatus } from "@/services/orderService";
+import { updateOrderStatusSchema } from "@/validations/order";
 import { handleRouteError } from "@/utils/apiResponse";
-import Order, { OrderStatus } from "@/models/Order";
-
-const VALID_STATUSES: OrderStatus[] = [
-  "pending",
-  "paid",
-  "failed",
-  "preparing",
-  "delivered",
-  "cancelled",
-];
 
 export async function PATCH(
   request: NextRequest,
@@ -21,36 +11,14 @@ export async function PATCH(
   try {
     await requireAdmin(request);
     const { id } = await context.params;
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return NextResponse.json({ error: "Invalid order ID" }, { status: 400 });
-    }
+    const { origin } = new URL(request.url);
     const body = await request.json();
-    const status = body.status as OrderStatus;
-
-    if (!VALID_STATUSES.includes(status)) {
-      return NextResponse.json(
-        { error: "Invalid order status" },
-        { status: 400 }
-      );
-    }
-
-    await dbConnect();
-    const updated = await Order.findByIdAndUpdate(
-      id,
-      { status },
-      { new: true }
-    ).lean();
-
-    if (!updated) {
-      return NextResponse.json({ error: "Order not found" }, { status: 404 });
-    }
-
-    return NextResponse.json({
-      order: {
-        id: String(updated._id),
-        status: updated.status,
-      },
+    const parsed = updateOrderStatusSchema.parse({
+      orderStatus: body.orderStatus ?? body.status,
     });
+
+    const order = await transitionOrderStatus(id, parsed.orderStatus, origin);
+    return NextResponse.json({ order });
   } catch (error) {
     return handleRouteError(error);
   }

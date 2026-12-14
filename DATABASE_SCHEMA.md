@@ -49,7 +49,40 @@
 
 ---
 
-## 3. `carts` & `orders` Collections
+## 3. `orders` Collection (`src/models/Order.ts`)
+
+| Field | Type | Constraints / Indexes | Notes |
+| --- | --- | --- | --- |
+| `_id` | `ObjectId` | Primary Key | Canonical order ID |
+| `orderNumber` | `String` | Required, unique, indexed | Human-readable internal ID (`KB-YYYYMMDD-XXXXXX`) |
+| `userId` | `String` | Required, indexed | Authenticated Clerk customer ID |
+| `items` | `OrderItem[]` | Required, min length 1 | Historical snapshots (`productId`, `legacyId`, `name`, `slug`, `quantity`, `unitPriceInPaise`, `lineTotalInPaise`, `image`) |
+| `subtotalInPaise` | `Number` | Required, integer ≥ 0 | Server-computed item subtotal |
+| `deliveryFeeInPaise` | `Number` | Required, integer ≥ 0 | `4900` below ₹1,000; `0` at/above ₹1,000 |
+| `discountInPaise` | `Number` | Required, integer ≥ 0 | Validated discount amount |
+| `totalInPaise` | `Number` | Required, integer ≥ 0 | `subtotalInPaise + deliveryFeeInPaise - discountInPaise` |
+| `currency` | `String` | Default `"INR"` | Currency code |
+| `deliveryAddress` | `Object` | Snapshot | `addressId`, `label`, `recipientName`, `phone`, `line1`, `line2`, `city`, `state`, `postalCode` |
+| `orderStatus` | `String` | Enum, default `"PENDING"`, indexed | `PENDING`, `PROCESSING`, `READY`, `OUT_FOR_DELIVERY`, `DELIVERED`, `CANCELLED` |
+| `paymentStatus` | `String` | Enum, default `"PENDING"`, indexed | `PENDING`, `PAID`, `FAILED`, `REFUNDED` |
+| `razorpayOrderId` | `String` | Unique, sparse | Populated when payment order is created |
+| `razorpayPaymentId` | `String` | Optional | Populated on payment verification |
+| `idempotencyKey` | `String` | Unique per `{ userId, idempotencyKey }` (sparse) | Prevents duplicate order creation |
+| `platform` | `String` | Enum `["web", "android"]` | Originating client |
+| `createdAt` / `updatedAt` | `Date` | Auto (`timestamps: true`) | Audit timestamps |
+
+### Validated Order Transitions
+- `PENDING` → `PROCESSING` | `CANCELLED`
+- `PROCESSING` → `READY` | `CANCELLED`
+- `READY` → `OUT_FOR_DELIVERY` | `DELIVERED` | `CANCELLED`
+- `OUT_FOR_DELIVERY` → `DELIVERED` | `CANCELLED`
+- `DELIVERED`, `CANCELLED` → terminal (no further transitions)
+
+---
+
+## 4. `carts`, `customerprofiles`, `addresses`, `customorders` Collections
 
 - `carts` (`src/models/Cart.ts`): `userId` (unique), `items: [{ productId, legacyId, quantity }]`, `timestamps`.
-- `orders` (`src/models/Order.ts`): `userId`, `items` (server-snapshotted `unitPrice`), `totalAmount`, `currency`, `status`, `razorpayOrderId` (unique), `razorpayPaymentId`, `razorpaySignature`, `platform`, `timestamps`.
+- `customerprofiles` (`src/models/CustomerProfile.ts`): `userId` (unique), `name`, `email`, `phone`, `defaultAddressId`, `timestamps`.
+- `addresses` (`src/models/Address.ts`): `userId`, `label`, `recipientName`, `phone`, `line1`, `line2`, `city`, `state`, `postalCode`, `isDefault`, `timestamps`.
+- `customorders` (`src/models/CustomOrder.ts`): `userId`, `customerName`, `customerPhone`, `occasion`, `flavor`, `weightKg`, `deliveryDate`, `status`, `timestamps`.

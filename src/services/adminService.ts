@@ -2,7 +2,7 @@ import dbConnect from "@/lib/dbConnect";
 import Product from "@/models/Product";
 import Order from "@/models/Order";
 import Contact from "@/models/Contact";
-import { ensureProductsSeeded } from "@/lib/productService";
+import { ensureProductsSeeded } from "@/services/productService";
 
 export async function getAdminOverviewMetrics() {
   await dbConnect();
@@ -12,13 +12,11 @@ export async function getAdminOverviewMetrics() {
     Product.countDocuments(),
     Order.countDocuments(),
     Contact.countDocuments(),
-    Order.find({ status: { $in: ["paid", "preparing", "delivered"] } })
-      .select("totalAmount")
-      .lean(),
+    Order.find({ paymentStatus: "PAID" }).select("totalInPaise").lean(),
   ]);
 
-  const paidRevenue = paidOrders.reduce(
-    (sum, order) => sum + (order.totalAmount || 0),
+  const paidRevenueInPaise = paidOrders.reduce(
+    (sum, order) => sum + (order.totalInPaise || 0),
     0
   );
 
@@ -26,6 +24,6 @@ export async function getAdminOverviewMetrics() {
     productCount,
     orderCount,
     contactCount,
-    paidRevenue,
+    paidRevenue: Math.round(paidRevenueInPaise / 100),
   };
 }

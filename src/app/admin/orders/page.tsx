@@ -5,24 +5,26 @@ import { toast } from "sonner";
 
 interface AdminOrder {
   id: string;
+  orderNumber: string;
   userId: string;
   customerName?: string;
   customerEmail?: string;
-  totalAmount: number;
-  status: string;
+  totalAmountInRupees: number;
+  orderStatus: string;
+  paymentStatus: string;
   platform: string;
-  razorpayOrderId: string;
+  razorpayOrderId?: string;
   createdAt: string;
-  items: Array<{ title: string; quantity: number; unitPrice: number }>;
+  items: Array<{ name: string; quantity: number; unitPriceInPaise: number }>;
 }
 
 const ORDER_STATUSES = [
-  "pending",
-  "paid",
-  "preparing",
-  "delivered",
-  "failed",
-  "cancelled",
+  "PENDING",
+  "PROCESSING",
+  "READY",
+  "OUT_FOR_DELIVERY",
+  "DELIVERED",
+  "CANCELLED",
 ];
 
 export default function AdminOrdersPage() {
@@ -33,7 +35,7 @@ export default function AdminOrdersPage() {
     try {
       const res = await fetch("/api/admin/orders");
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to load orders");
+      if (!res.ok) throw new Error(data.error?.message || data.error || "Failed to load orders");
       setOrders(data.orders || []);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to load orders");
@@ -46,20 +48,21 @@ export default function AdminOrdersPage() {
     fetchOrders();
   }, []);
 
-  const updateStatus = async (orderId: string, status: string) => {
+  const updateStatus = async (orderId: string, orderStatus: string) => {
     try {
       const res = await fetch(`/api/admin/orders/${orderId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ orderStatus }),
       });
-      if (!res.ok) throw new Error("Failed to update status");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || data.error || "Failed to update status");
       toast.success("Order status updated");
       setOrders((prev) =>
-        prev.map((o) => (o.id === orderId ? { ...o, status } : o))
+        prev.map((o) => (o.id === orderId ? { ...o, orderStatus } : o))
       );
-    } catch {
-      toast.error("Failed to update order status");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to update order status");
     }
   };
 
@@ -77,16 +80,16 @@ export default function AdminOrdersPage() {
               <th className="py-3 px-4">Customer</th>
               <th className="py-3 px-4">Items</th>
               <th className="py-3 px-4">Total</th>
-              <th className="py-3 px-4">Platform</th>
-              <th className="py-3 px-4">Status</th>
+              <th className="py-3 px-4">Payment</th>
+              <th className="py-3 px-4">Order Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
             {orders.map((order) => (
               <tr key={order.id}>
                 <td className="py-3 px-4">
-                  <div className="font-mono text-xs text-gray-700">
-                    {order.razorpayOrderId}
+                  <div className="font-mono text-xs font-semibold text-gray-800">
+                    {order.orderNumber}
                   </div>
                   <div className="text-xs text-gray-400">
                     {new Date(order.createdAt).toLocaleString()}
@@ -104,18 +107,18 @@ export default function AdminOrdersPage() {
                 </td>
                 <td className="py-3 px-4 text-gray-700">
                   {order.items
-                    .map((i) => `${i.title} ×${i.quantity}`)
+                    .map((i) => `${i.name} ×${i.quantity}`)
                     .join(", ")}
                 </td>
                 <td className="py-3 px-4 font-semibold text-gray-900">
-                  ₹{order.totalAmount}
+                  ₹{order.totalAmountInRupees}
                 </td>
-                <td className="py-3 px-4 capitalize text-gray-600">
-                  {order.platform}
+                <td className="py-3 px-4 text-xs font-medium text-gray-600">
+                  {order.paymentStatus}
                 </td>
                 <td className="py-3 px-4">
                   <select
-                    value={order.status}
+                    value={order.orderStatus}
                     onChange={(e) => updateStatus(order.id, e.target.value)}
                     className="px-2.5 py-1 border border-gray-200 rounded-lg text-xs font-medium bg-white"
                   >

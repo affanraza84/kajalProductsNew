@@ -53,13 +53,13 @@ export async function POST(request: NextRequest) {
 
     if (event.event === "payment.captured") {
       await Order.findOneAndUpdate(
-        { razorpayOrderId, status: "pending" },
-        { status: "paid", razorpayPaymentId }
+        { razorpayOrderId, paymentStatus: "PENDING" },
+        { paymentStatus: "PAID", orderStatus: "PROCESSING", razorpayPaymentId }
       );
     } else if (event.event === "payment.failed") {
       await Order.findOneAndUpdate(
-        { razorpayOrderId, status: "pending" },
-        { status: "failed", razorpayPaymentId }
+        { razorpayOrderId, paymentStatus: "PENDING" },
+        { paymentStatus: "FAILED", razorpayPaymentId }
       );
     }
 

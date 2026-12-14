@@ -53,7 +53,8 @@ export async function markOrderPaid(params: {
   const order = await Order.findOneAndUpdate(
     { razorpayOrderId: params.razorpayOrderId, userId: params.userId },
     {
-      status: "paid",
+      paymentStatus: "PAID",
+      orderStatus: "PROCESSING",
       razorpayPaymentId: params.razorpayPaymentId,
       razorpaySignature: params.razorpaySignature,
     },
@@ -68,8 +69,10 @@ export async function markOrderPaid(params: {
 
   return {
     id: String(order._id),
-    status: order.status,
-    totalAmount: order.totalAmount,
+    orderNumber: order.orderNumber,
+    paymentStatus: order.paymentStatus,
+    orderStatus: order.orderStatus,
+    totalInPaise: order.totalInPaise,
     razorpayOrderId: order.razorpayOrderId,
     razorpayPaymentId: order.razorpayPaymentId,
   };

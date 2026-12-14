@@ -1,42 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import dbConnect from "@/lib/dbConnect";
-import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth";
-import Order from "@/models/Order";
-import { resolveImageUrl } from "@/lib/productService";
+import { requireUser } from "@/lib/auth";
+import { listUserOrders } from "@/services/orderService";
+import { handleRouteError } from "@/utils/apiResponse";
 
 export async function GET(request: NextRequest) {
-  const authUser = await getAuthenticatedUser();
-  if (!authUser) return unauthorizedResponse();
-
   try {
-    await dbConnect();
+    const authUser = await requireUser(request);
     const { origin } = new URL(request.url);
-    const orders = await Order.find({ userId: authUser.userId })
-      .sort({ createdAt: -1 })
-      .lean();
-
-    return NextResponse.json({
-      orders: orders.map((order) => ({
-        id: String(order._id),
-        status: order.status,
-        totalAmount: order.totalAmount,
-        currency: order.currency,
-        razorpayOrderId: order.razorpayOrderId,
-        razorpayPaymentId: order.razorpayPaymentId,
-        platform: order.platform,
-        createdAt: order.createdAt,
-        items: order.items.map((item) => ({
-          ...item,
-          productId: String(item.productId),
-          image: resolveImageUrl(item.image, origin),
-        })),
-      })),
-    });
+    const result = await listUserOrders(authUser.userId, { origin });
+    return NextResponse.json(result);
   } catch (error) {
-    console.error("GET /api/orders error:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch orders" },
-      { status: 500 }
-    );
+    return handleRouteError(error);
   }
 }

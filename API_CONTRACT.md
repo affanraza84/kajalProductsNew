@@ -77,12 +77,15 @@ Retrieves or updates the authenticated customer's profile (`name`, `email`, `pho
 ### 5. `GET /api/v1/addresses` & `POST /api/v1/addresses`
 Lists saved delivery addresses or creates a new address (automatically manages `isDefault`).
 
-### 6. `GET /api/v1/orders` & `POST /api/v1/orders`
+### 6. `POST /api/v1/orders/quote`
+Calculates an authoritative server-side order quote (`items`, `subtotalInPaise`, `deliveryFeeInPaise`, `discountInPaise`, `totalInPaise`, `currency`, `deliveryAddress`) from `{ items: [{ productId | legacyId, quantity }], addressId? }`. Never trusts client prices.
+
+### 7. `GET /api/v1/orders` & `POST /api/v1/orders`
 - `GET`: Paginated order history (`page`, `limit`) scoped to the authenticated user.
-- `POST`: Creates a `pending` order with **server-calculated totals** from MongoDB `Product` prices.
+- `POST`: Creates a `PENDING` order with **server-calculated totals**, product & address snapshots, and idempotency support via the `Idempotency-Key` header or `idempotencyKey` body field (`201` on creation, `200` with `reused: true` on duplicate submission).
 
-### 7. `GET /api/v1/orders/[id]`
-Retrieves a single order by `ObjectId` scoped to the authenticated user.
+### 8. `GET /api/v1/orders/[id]`
+Retrieves a single order by `ObjectId` scoped to the authenticated user (`404` if not owned by caller).
 
-### 8. `GET /api/v1/custom-orders` & `POST /api/v1/custom-orders`
+### 9. `GET /api/v1/custom-orders` & `POST /api/v1/custom-orders`
 Lists or submits custom cake order requests (`occasion`, `flavor`, `weightKg`, `messageOnCake`, `deliveryDate`, `notes`).
