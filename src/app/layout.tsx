@@ -16,6 +16,8 @@ export const metadata: Metadata = {
 
 import { ClerkProvider } from "@clerk/nextjs";
 
+export const dynamic = "force-dynamic";
+
 // ... existing imports
 
 import { Toaster } from "sonner";
