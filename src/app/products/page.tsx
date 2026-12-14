@@ -60,8 +60,9 @@ export default function ProductsPage() {
   };
 
   // Determine the list of products to display based on activeCategory
-  const { products: allProducts } = useProducts();
+  const { products: allProducts, loading, error } = useProducts();
   const [activeCategory, setActiveCategory] = useState("All");
+  const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
 
   const filteredProducts = activeCategory === "All"
     ? allProducts
@@ -124,6 +125,22 @@ export default function ProductsPage() {
         </motion.div>
 
         {/* Products Grid */}
+        {loading ? (
+          <div className="text-center py-16 text-gray-500">
+            Loading our freshly baked collection...
+          </div>
+        ) : error ? (
+          <div className="max-w-lg mx-auto my-12 p-6 rounded-2xl bg-rose-50 border border-rose-200 text-center">
+            <p className="font-semibold text-rose-800 mb-1">
+              Unable to load products right now
+            </p>
+            <p className="text-sm text-rose-600">{error}</p>
+          </div>
+        ) : filteredProducts.length === 0 ? (
+          <div className="text-center py-16 text-gray-500">
+            No products available in this category yet.
+          </div>
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4 xl:gap-x-8 xl:gap-y-6">
           {filteredProducts.map((product) => (
             <CardContainer key={product.id} className="inter-var w-full h-full">
@@ -138,11 +155,14 @@ export default function ProductsPage() {
                         
                         <CardItem translateZ="80" className="w-full h-56 relative mb-4">
                             <Image
-                                src={product.image}
+                                src={failedImages[product.id] ? "/hero-cake.png" : product.image}
                                 alt={product.title}
                                 fill
                                 className="object-cover rounded-xl group-hover/card:shadow-xl transition-shadow"
                                 unoptimized={true}
+                                onError={() =>
+                                  setFailedImages((prev) => ({ ...prev, [product.id]: true }))
+                                }
                             />
                         </CardItem>
 
@@ -226,6 +246,7 @@ export default function ProductsPage() {
             </CardContainer>
           ))}
         </div>
+        )}
 
         {/* --- Why Choose Us Section --- */}
         <motion.div 

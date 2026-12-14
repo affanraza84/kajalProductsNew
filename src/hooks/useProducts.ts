@@ -37,18 +37,34 @@ export function useProducts(options?: {
 }) {
   const [products, setProducts] = useState<StorefrontProduct[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setError(null);
+
     const params = new URLSearchParams({ limit: "100" });
     if (options?.category) params.set("category", options.category);
     if (options?.featured) params.set("featured", "true");
 
     fetch(`/api/v1/products?${params.toString()}`)
-      .then((res) => res.json())
+      .then(async (res) => {
+        const payload = await res.json().catch(() => null);
+        if (!res.ok || payload?.success === false) {
+          const message =
+            payload?.error?.message ||
+            `Unable to load products (HTTP ${res.status})`;
+          throw new Error(message);
+        }
+        return payload;
+      })
       .then((payload) => {
         const productList = payload?.data?.products ?? payload?.products;
-        if (!active || !Array.isArray(productList)) return;
+        if (!active) return;
+        if (!Array.isArray(productList)) {
+          throw new Error("Unexpected product response format");
+        }
         const mapped: StorefrontProduct[] = productList.map(
           (p: ApiProduct, idx: number) => ({
             id: p.legacyId ?? idx + 1000,
@@ -63,12 +79,18 @@ export function useProducts(options?: {
               ? p.ingredients.join(", ")
               : "",
             isFeatured: p.isFeatured,
-            image: p.imagePaths?.[0] || p.images?.[0] || "",
+            image: p.imagePaths?.[0] || p.images?.[0] || "/hero-cake.png",
           })
         );
         setProducts(mapped);
       })
-      .catch((err) => console.error("Failed to load products:", err))
+      .catch((err: unknown) => {
+        if (!active) return;
+        const msg =
+          err instanceof Error ? err.message : "Failed to load products";
+        console.error("useProducts error:", msg);
+        setError(msg);
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -78,5 +100,5 @@ export function useProducts(options?: {
     };
   }, [options?.category, options?.featured]);
 
-  return { products, loading };
+  return { products, loading, error };
 }

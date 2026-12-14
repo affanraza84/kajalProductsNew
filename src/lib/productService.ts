@@ -53,18 +53,40 @@ export function slugify(text: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-export function resolveImageUrl(imagePath: string, requestOrigin?: string): string {
+export function normalizeImagePath(imagePath: string): string {
   if (!imagePath) return "";
+  // Normalize transient Vercel preview or localhost URLs back to relative /images/... paths
   if (imagePath.startsWith("http://") || imagePath.startsWith("https://")) {
-    return imagePath;
+    try {
+      const parsed = new URL(imagePath);
+      if (
+        parsed.pathname.startsWith("/images/") &&
+        (parsed.hostname.endsWith(".vercel.app") ||
+          parsed.hostname === "localhost" ||
+          parsed.hostname === "127.0.0.1")
+      ) {
+        return parsed.pathname;
+      }
+      return imagePath;
+    } catch {
+      return imagePath;
+    }
+  }
+  return imagePath.startsWith("/") ? imagePath : `/${imagePath}`;
+}
+
+export function resolveImageUrl(imagePath: string, requestOrigin?: string): string {
+  const normalized = normalizeImagePath(imagePath);
+  if (!normalized) return "";
+  if (normalized.startsWith("http://") || normalized.startsWith("https://")) {
+    return normalized;
   }
   const baseUrl = (
     process.env.NEXT_PUBLIC_APP_URL ||
     requestOrigin ||
     "http://localhost:3000"
   ).replace(/\/+$/, "");
-  const normalizedPath = imagePath.startsWith("/") ? imagePath : `/${imagePath}`;
-  return `${baseUrl}${normalizedPath}`;
+  return `${baseUrl}${normalized}`;
 }
 
 export function parseIngredients(input: string | string[]): string[] {
@@ -96,6 +118,7 @@ export function serializeProduct(
   requestOrigin?: string
 ): SerializedProduct {
   const rawImages = Array.isArray(product.images) ? product.images : [];
+  const normalizedPaths = rawImages.map((img) => normalizeImagePath(img));
   return {
     id: String(product._id),
     legacyId: product.legacyId,
@@ -106,8 +129,8 @@ export function serializeProduct(
     priceInRupees: Math.round(product.priceInPaise / 100),
     category: product.category,
     ingredients: Array.isArray(product.ingredients) ? product.ingredients : [],
-    images: rawImages.map((img) => resolveImageUrl(img, requestOrigin)),
-    imagePaths: rawImages,
+    images: normalizedPaths.map((img) => resolveImageUrl(img, requestOrigin)),
+    imagePaths: normalizedPaths,
     isFeatured: product.isFeatured,
     isAvailable: product.isAvailable,
     stock: product.stock,
@@ -141,7 +164,7 @@ export function getStaticSeedProducts(origin?: string) {
       priceInPaise,
       category,
       ingredients: parseIngredients(item.ingredients),
-      images: [origin ? resolveImageUrl(item.image, origin) : item.image],
+      images: [normalizeImagePath(item.image)],
       isFeatured: Boolean(item.isFeatured),
       isAvailable: true,
       stock: 50,
