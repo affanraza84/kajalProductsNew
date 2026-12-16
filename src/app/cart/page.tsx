@@ -10,6 +10,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useProducts } from "../../hooks/useProducts";
 import { GlobalSpinner } from "../components/ui/GlobalSpinner";
 import Script from "next/script";
+import {
+  calculateDeliveryFeeInPaise,
+  FREE_DELIVERY_THRESHOLD_PAISE,
+} from "@/lib/orderRules";
 
 declare global {
     interface Window {
@@ -33,6 +37,13 @@ export default function CartPage() {
   const { isSignedIn, user } = useUser();
   const [recommendations, setRecommendations] = useState<Product[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
+
+  const subtotalInRupees = getCartTotal();
+  const subtotalInPaise = Math.round(subtotalInRupees * 100);
+  const deliveryFeeInPaise = calculateDeliveryFeeInPaise(subtotalInPaise);
+  const deliveryFeeInRupees = deliveryFeeInPaise / 100;
+  const totalInRupees = (subtotalInPaise + deliveryFeeInPaise) / 100;
+  const freeDeliveryThresholdInRupees = FREE_DELIVERY_THRESHOLD_PAISE / 100;
 
   const handleCheckout = async () => {
     if (!isSignedIn) {
@@ -342,15 +353,24 @@ export default function CartPage() {
                 <div className="space-y-4 mb-8">
                   <div className="flex justify-between text-gray-600">
                     <span>Subtotal</span>
-                    <span className="font-bold text-gray-900">₹{getCartTotal().toFixed(2)}</span>
+                    <span className="font-bold text-gray-900">₹{subtotalInRupees.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between text-gray-600">
                     <span>Discount</span>
                     <span className="text-green-600 font-medium">-₹0.00</span>
                   </div>
                   <div className="flex justify-between text-gray-600">
-                    <span>Shipping</span>
-                    <span className="text-gray-900 font-medium">Calculated at checkout</span>
+                    <span>Delivery Fee</span>
+                    {deliveryFeeInPaise === 0 ? (
+                      <span className="text-green-600 font-medium">Free</span>
+                    ) : (
+                      <span className="text-gray-900 font-medium">
+                        ₹{deliveryFeeInRupees.toFixed(2)}
+                        <span className="block text-xs text-gray-400 text-right">
+                          Free above ₹{freeDeliveryThresholdInRupees}
+                        </span>
+                      </span>
+                    )}
                   </div>
                   
                   {/* Promo Code */}
@@ -370,7 +390,7 @@ export default function CartPage() {
                   <div className="border-t border-dashed border-gray-200 my-4 h-px w-full"></div>
                   <div className="flex justify-between text-2xl font-bold text-gray-900 items-end">
                     <span>Total</span>
-                    <span className="text-pink-600">₹{getCartTotal().toFixed(2)}</span>
+                    <span className="text-pink-600">₹{totalInRupees.toFixed(2)}</span>
                   </div>
                 </div>
 
