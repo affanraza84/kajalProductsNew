@@ -3,6 +3,7 @@ import dbConnect from "@/lib/dbConnect";
 import { requireAdmin } from "@/lib/auth";
 import { handleRouteError } from "@/utils/apiResponse";
 import Product from "@/models/Product";
+import { createProductSchema } from "@/validations/product";
 import {
   ensureProductsSeeded,
   parseIngredients,
@@ -30,47 +31,47 @@ export async function POST(request: NextRequest) {
   try {
     await requireAdmin(request);
     const body = await request.json();
-    const name = body.name ?? body.title;
-    const description = body.description;
-    const category = body.category;
-    const priceInPaise =
-      body.priceInPaise !== undefined
-        ? Math.round(Number(body.priceInPaise))
-        : Math.round(Number(body.price) * 100);
-    const images: string[] = Array.isArray(body.images)
-      ? body.images
-      : body.image
-        ? [body.image]
-        : [];
-    const ingredients = parseIngredients(body.ingredients ?? []);
-    const isFeatured = Boolean(body.isFeatured ?? false);
-    const isAvailable = Boolean(body.isAvailable ?? true);
-    const stock = Math.max(0, Math.floor(Number(body.stock ?? 50)));
 
-    if (!name || !description || !priceInPaise || !category || images.length === 0) {
-      return NextResponse.json(
-        { error: "name, description, price, category, and image are required" },
-        { status: 400 }
-      );
-    }
+    const normalized = {
+      name: body.name ?? body.title,
+      description: body.description,
+      category: body.category,
+      priceInPaise:
+        body.priceInPaise !== undefined
+          ? Math.round(Number(body.priceInPaise))
+          : body.price !== undefined
+            ? Math.round(Number(body.price) * 100)
+            : undefined,
+      images: Array.isArray(body.images)
+        ? body.images
+        : body.image
+          ? [body.image]
+          : [],
+      ingredients: parseIngredients(body.ingredients ?? []),
+      isFeatured: body.isFeatured !== undefined ? Boolean(body.isFeatured) : false,
+      isAvailable: body.isAvailable !== undefined ? Boolean(body.isAvailable) : true,
+      stock: body.stock !== undefined ? Math.floor(Number(body.stock)) : 50,
+    };
+
+    const parsed = createProductSchema.parse(normalized);
 
     await dbConnect();
 
-    const baseSlug = slugify(name);
+    const baseSlug = slugify(parsed.name);
     const existingSlug = await Product.findOne({ slug: baseSlug }).lean();
     const slug = existingSlug ? `${baseSlug}-${Date.now()}` : baseSlug;
 
     const created = await Product.create({
       slug,
-      name,
-      description,
-      priceInPaise,
-      category,
-      ingredients,
-      isFeatured,
-      isAvailable,
-      images,
-      stock,
+      name: parsed.name,
+      description: parsed.description,
+      priceInPaise: parsed.priceInPaise,
+      category: parsed.category,
+      ingredients: parsed.ingredients,
+      isFeatured: parsed.isFeatured,
+      isAvailable: parsed.isAvailable,
+      images: parsed.images,
+      stock: parsed.stock,
     });
 
     const { origin } = new URL(request.url);
@@ -79,10 +80,6 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    console.error("POST /api/admin/products error:", error);
-    return NextResponse.json(
-      { error: "Failed to create product" },
-      { status: 500 }
-    );
+    return handleRouteError(error);
   }
 }

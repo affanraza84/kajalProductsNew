@@ -204,14 +204,47 @@ export async function verifyAndCapturePayment(params: {
     throw new AppError("CONFLICT", amountCheck.reason, 409);
   }
 
-  payment.status = "PAID";
-  payment.razorpayPaymentId = params.razorpayPaymentId;
-  payment.verification = {
-    verifiedAt: new Date(),
-    method: "signature",
-    signatureValid: true,
-  };
-  await payment.save();
+  const updatedPayment = await Payment.findOneAndUpdate(
+    {
+      _id: payment._id,
+      userId: params.userId,
+      status: { $ne: "PAID" },
+    },
+    {
+      $set: {
+        status: "PAID",
+        razorpayPaymentId: params.razorpayPaymentId,
+        verification: {
+          verifiedAt: new Date(),
+          method: "signature",
+          signatureValid: true,
+        },
+      },
+    },
+    { new: true }
+  );
+
+  if (!updatedPayment) {
+    return {
+      alreadyVerified: true,
+      payment: {
+        id: String(payment._id),
+        paymentNumber: payment.paymentNumber,
+        status: payment.status,
+        amountInPaise: payment.amountInPaise,
+        currency: payment.currency,
+        razorpayOrderId: payment.razorpayOrderId,
+        razorpayPaymentId: payment.razorpayPaymentId ?? params.razorpayPaymentId,
+      },
+      order: {
+        id: String(order._id),
+        orderNumber: order.orderNumber,
+        paymentStatus: order.paymentStatus,
+        orderStatus: order.orderStatus,
+        totalInPaise: order.totalInPaise,
+      },
+    };
+  }
 
   order.paymentStatus = "PAID";
   order.razorpayPaymentId = params.razorpayPaymentId;
@@ -297,20 +330,29 @@ export async function reconcileRazorpayWebhook(params: {
           error_description?: string;
         };
       };
+      refund?: {
+        entity?: {
+          id?: string;
+          payment_id?: string;
+        };
+      };
     };
   };
 
   const entity = event.payload?.payment?.entity;
+  const refundEntity = event.payload?.refund?.entity;
   const razorpayOrderId = entity?.order_id;
-  const razorpayPaymentId = entity?.id;
+  const razorpayPaymentId = entity?.id ?? refundEntity?.payment_id;
 
-  if (!razorpayOrderId) {
+  if (!razorpayOrderId && !razorpayPaymentId) {
     return { received: true, processed: false };
   }
 
   await dbConnect();
 
-  const payment = await Payment.findOne({ razorpayOrderId });
+  const payment = razorpayOrderId
+    ? await Payment.findOne({ razorpayOrderId })
+    : await Payment.findOne({ razorpayPaymentId });
   if (!payment) {
     return { received: true, processed: false };
   }

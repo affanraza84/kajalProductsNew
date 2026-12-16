@@ -289,7 +289,28 @@ export async function createOrder(
     );
   }
 
+  const reservedItems: Array<{ productId: string; quantity: number }> = [];
+
   try {
+    for (const item of quote.items) {
+      const res = await Product.updateOne(
+        {
+          _id: new mongoose.Types.ObjectId(item.productId),
+          isAvailable: true,
+          stock: { $gte: item.quantity },
+        },
+        { $inc: { stock: -item.quantity } }
+      );
+      if (res.modifiedCount !== 1) {
+        throw new AppError(
+          "CONFLICT",
+          `Insufficient stock for ${item.name}`,
+          409
+        );
+      }
+      reservedItems.push({ productId: item.productId, quantity: item.quantity });
+    }
+
     const created = await Order.create({
       orderNumber: generateOrderNumber(),
       userId,
@@ -314,6 +335,16 @@ export async function createOrder(
 
     return { order: serializeOrder(created, origin), reused: false };
   } catch (error: unknown) {
+    // Release any reserved stock if order creation fails or races
+    await Promise.all(
+      reservedItems.map((item) =>
+        Product.updateOne(
+          { _id: new mongoose.Types.ObjectId(item.productId) },
+          { $inc: { stock: item.quantity } }
+        ).catch(() => {})
+      )
+    );
+
     // Handle concurrent duplicate submission racing on the unique (userId, idempotencyKey) index
     if (
       input.idempotencyKey &&

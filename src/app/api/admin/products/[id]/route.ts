@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { handleRouteError } from "@/utils/apiResponse";
 import Product from "@/models/Product";
 import { parseIngredients, serializeProduct } from "@/lib/productService";
+import { updateProductSchema } from "@/validations/product";
 
 export async function PATCH(
   request: NextRequest,
@@ -17,27 +18,34 @@ export async function PATCH(
       return NextResponse.json({ error: "Invalid product ID" }, { status: 400 });
     }
     const body = await request.json();
-    const updates: Record<string, unknown> = {};
+    const rawUpdates: Record<string, unknown> = {};
 
-    if (body.name ?? body.title) updates.name = body.name ?? body.title;
-    if (body.description !== undefined) updates.description = body.description;
+    if (body.name !== undefined || body.title !== undefined) {
+      rawUpdates.name = body.name ?? body.title;
+    }
+    if (body.description !== undefined) rawUpdates.description = body.description;
     if (body.priceInPaise !== undefined) {
-      updates.priceInPaise = Math.round(Number(body.priceInPaise));
+      rawUpdates.priceInPaise = Math.round(Number(body.priceInPaise));
     } else if (body.price !== undefined) {
-      updates.priceInPaise = Math.round(Number(body.price) * 100);
+      rawUpdates.priceInPaise = Math.round(Number(body.price) * 100);
     }
-    if (body.category !== undefined) updates.category = body.category;
+    if (body.category !== undefined) rawUpdates.category = body.category;
     if (body.ingredients !== undefined) {
-      updates.ingredients = parseIngredients(body.ingredients);
+      rawUpdates.ingredients = parseIngredients(body.ingredients);
     }
-    if (body.images !== undefined) updates.images = body.images;
-    else if (body.image !== undefined) updates.images = [body.image];
-    if (body.isFeatured !== undefined) updates.isFeatured = Boolean(body.isFeatured);
-    if (body.isAvailable !== undefined) updates.isAvailable = Boolean(body.isAvailable);
-    if (body.stock !== undefined) updates.stock = Math.floor(Number(body.stock));
+    if (body.images !== undefined) rawUpdates.images = body.images;
+    else if (body.image !== undefined) rawUpdates.images = [body.image];
+    if (body.isFeatured !== undefined) rawUpdates.isFeatured = Boolean(body.isFeatured);
+    if (body.isAvailable !== undefined) rawUpdates.isAvailable = Boolean(body.isAvailable);
+    if (body.stock !== undefined) rawUpdates.stock = Math.floor(Number(body.stock));
+
+    const parsed = updateProductSchema.parse(rawUpdates);
 
     await dbConnect();
-    const updated = await Product.findByIdAndUpdate(id, updates, { new: true });
+    const updated = await Product.findByIdAndUpdate(id, parsed, {
+      new: true,
+      runValidators: true,
+    });
     if (!updated) {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
     }
