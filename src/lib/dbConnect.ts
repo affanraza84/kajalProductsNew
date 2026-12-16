@@ -18,6 +18,35 @@ if (!global.mongooseCache) {
   global.mongooseCache = cached;
 }
 
+const PRODUCTION_DB_NAME = "affan";
+
+export function resolveMongoDbName(
+  env: Record<string, string | undefined> = process.env
+): string {
+  const isStagingOrPreview =
+    env.VERCEL_ENV === "preview" ||
+    env.APP_ENV === "staging" ||
+    env.VERCEL_GIT_COMMIT_REF === "staging";
+
+  const configuredDbName = env.MONGODB_DB_NAME?.trim();
+
+  if (isStagingOrPreview) {
+    if (!configuredDbName) {
+      throw new Error(
+        "MONGODB_DB_NAME must be explicitly configured for staging/preview deployments."
+      );
+    }
+    if (configuredDbName === PRODUCTION_DB_NAME) {
+      throw new Error(
+        `Safety guard: staging/preview deployments cannot connect to the production database "${PRODUCTION_DB_NAME}".`
+      );
+    }
+    return configuredDbName;
+  }
+
+  return configuredDbName || PRODUCTION_DB_NAME;
+}
+
 async function dbConnect(): Promise<typeof mongoose> {
   const mongoUri = process.env.MONGODB_URI;
   if (!mongoUri) {
@@ -29,7 +58,7 @@ async function dbConnect(): Promise<typeof mongoose> {
   }
 
   if (!cached.promise) {
-    const dbName = process.env.MONGODB_DB_NAME || "affan";
+    const dbName = resolveMongoDbName();
     cached.promise = mongoose.connect(mongoUri, {
       dbName,
       bufferCommands: false,
