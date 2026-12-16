@@ -6,9 +6,8 @@ This guide defines the exact backend contract for the **Expo / React Native / Ty
 
 ## 1. Base API URL
 
-- **Production:** `https://<your-production-domain>`
+- **Production:** `https://kajal-products-new.vercel.app`
 - **Local Development (Android Emulator):** `http://10.0.2.2:3000`
-- **Local Development (Physical Device on LAN):** `http://<your-mac-lan-ip>:3000`
 
 ---
 
