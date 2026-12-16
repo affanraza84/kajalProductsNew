@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import dbConnect from "@/lib/dbConnect";
-import Product, { IProduct, ProductCategory } from "@/models/Product";
+import Product, { type IProduct, type ProductCategory } from "@/models/Product";
 import { cakes } from "@/data/cakes";
 import { cookies } from "@/data/cookies";
 
