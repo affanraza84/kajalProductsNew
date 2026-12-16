@@ -1,5 +1,5 @@
 import mongoose, { Schema, Document, Model, Types } from "mongoose";
-import { PAYMENT_STATUSES, PaymentStatus } from "@/models/Order";
+import { PAYMENT_STATUSES, type PaymentStatus } from "@/models/Order";
 
 export interface IPaymentVerification {
   verifiedAt?: Date;

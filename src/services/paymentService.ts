@@ -225,23 +225,35 @@ export async function verifyAndCapturePayment(params: {
   );
 
   if (!updatedPayment) {
+    const [latestPayment, latestOrder] = await Promise.all([
+      Payment.findOne({ _id: payment._id, userId: params.userId }),
+      Order.findOne({ _id: payment.orderId, userId: params.userId }),
+    ]);
+
+    if (!latestPayment) {
+      throw new AppError("NOT_FOUND", "Payment record not found", 404);
+    }
+    if (!latestOrder) {
+      throw new AppError("NOT_FOUND", "Order not found", 404);
+    }
+
     return {
       alreadyVerified: true,
       payment: {
-        id: String(payment._id),
-        paymentNumber: payment.paymentNumber,
-        status: payment.status,
-        amountInPaise: payment.amountInPaise,
-        currency: payment.currency,
-        razorpayOrderId: payment.razorpayOrderId,
-        razorpayPaymentId: payment.razorpayPaymentId ?? params.razorpayPaymentId,
+        id: String(latestPayment._id),
+        paymentNumber: latestPayment.paymentNumber,
+        status: latestPayment.status,
+        amountInPaise: latestPayment.amountInPaise,
+        currency: latestPayment.currency,
+        razorpayOrderId: latestPayment.razorpayOrderId,
+        razorpayPaymentId: latestPayment.razorpayPaymentId ?? params.razorpayPaymentId,
       },
       order: {
-        id: String(order._id),
-        orderNumber: order.orderNumber,
-        paymentStatus: order.paymentStatus,
-        orderStatus: order.orderStatus,
-        totalInPaise: order.totalInPaise,
+        id: String(latestOrder._id),
+        orderNumber: latestOrder.orderNumber,
+        paymentStatus: latestOrder.paymentStatus,
+        orderStatus: latestOrder.orderStatus,
+        totalInPaise: latestOrder.totalInPaise,
       },
     };
   }
@@ -259,13 +271,13 @@ export async function verifyAndCapturePayment(params: {
   return {
     alreadyVerified: false,
     payment: {
-      id: String(payment._id),
-      paymentNumber: payment.paymentNumber,
-      status: payment.status,
-      amountInPaise: payment.amountInPaise,
-      currency: payment.currency,
-      razorpayOrderId: payment.razorpayOrderId,
-      razorpayPaymentId: payment.razorpayPaymentId,
+      id: String(updatedPayment._id),
+      paymentNumber: updatedPayment.paymentNumber,
+      status: updatedPayment.status,
+      amountInPaise: updatedPayment.amountInPaise,
+      currency: updatedPayment.currency,
+      razorpayOrderId: updatedPayment.razorpayOrderId,
+      razorpayPaymentId: updatedPayment.razorpayPaymentId,
     },
     order: {
       id: String(order._id),

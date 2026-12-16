@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
-import { ApiErrorResponse, ApiSuccessResponse, ErrorCode } from "@/types/api";
+import type { ApiErrorResponse, ApiSuccessResponse, ErrorCode } from "@/types/api";
 
 export class AppError extends Error {
   public readonly code: ErrorCode;

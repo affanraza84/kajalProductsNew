@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import dbConnect from "@/lib/dbConnect";
 import Address from "@/models/Address";
-import CustomerProfile, { ICustomerProfile } from "@/models/CustomerProfile";
+import CustomerProfile, { type ICustomerProfile } from "@/models/CustomerProfile";
 import { AppError } from "@/utils/apiResponse";
 
 function serializeProfile(profile: ICustomerProfile) {
@@ -22,16 +22,6 @@ function serializeProfile(profile: ICustomerProfile) {
 
 export async function getCustomerProfile(userId: string) {
   await dbConnect();
-
-  if (updates.defaultAddressId) {
-    const ownedAddress = await Address.findOne({
-      _id: updates.defaultAddressId,
-      userId,
-    }).lean();
-    if (!ownedAddress) {
-      throw new AppError("NOT_FOUND", "Default address not found", 404);
-    }
-  }
 
   const profile = await CustomerProfile.findOneAndUpdate(
     { userId },
